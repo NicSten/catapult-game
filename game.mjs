@@ -1,5 +1,5 @@
 import {army,roll,bricks,opponent,prepare,tactics,volley,outcome} from './rules.mjs'
-import {board} from './art.mjs'
+import {board,emblem} from './art.mjs'
 const $=s=>document.querySelector(s)
 let pair,round,result,orders,player,busy,used,current,mode='solo',audio
 const names=['Blue','Ember']
@@ -53,13 +53,13 @@ function draw(){
  $('#tactics').hidden=over
  $('#tactics').innerHTML='<strong>'+names[player]+' tactics</strong>'+Object.entries(tactics).map(([key,[name,desc]])=>{
   const spent=a.spent.includes(key),full=key==='mend'&&a.hp===24
-  return '<button data-card="'+key+'" aria-pressed="'+(key===card)+'" class="'+(card===key?'selected':'')+'" '+(spent||full?'disabled':'')+'>'+name+' <em>'+(spent?'Spent':full?'Full HP':desc)+'</em></button>'
+  return '<button data-card="'+key+'" aria-pressed="'+(key===card)+'" class="'+(card===key?'selected':'')+'" '+(spent||full?'disabled':'')+'>'+emblem(key)+name+' <em>'+(spent?'Spent':full?'Full HP':desc)+'</em></button>'
  }).join('')
  const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
  $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
  `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
- <section><label>2　BUILD</label>${btn('wall','▦　Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge','⚒　Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
- <section><label>3　AIM</label>${btn('keep','♜　Enemy keep',target==='keep')}${btn('raid','⚒　Enemy forge',target==='forge')}</section>
+ <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
+ <section><label>3　AIM</label>${btn('keep',emblem('keep',!player)+'Enemy keep',target==='keep')}${btn('raid',emblem('forge')+'Enemy forge',target==='forge')}</section>
  <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${card==="vault"?" · High arc":""}</span></button></section>`
 }
 $('.controls').onclick=e=>{

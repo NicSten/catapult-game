@@ -6,7 +6,7 @@ Open **Solo ▾** for a new match. Solo gives you the only reroll. Veteran lets 
 
 ## Two-player tabletop rules
 
-Print **Tabletop.html** in landscape. Bring four six-sided dice, seven small markers, two scraps of paper and pencils. Start both keeps at 24, walls and forges at 0, round at 1.
+Print [the board](Tabletop.pdf) and [the pieces](Pieces.pdf) on A4 landscape at 100%. Cut out seven markers and six tactic cards. Bring four six-sided dice, two scraps of paper and pencils. Start both keeps at 24, walls and forges at 0, round at 1.
 
 1. Roll two dice each. Each player may reroll one die once and must keep the new value.
 2. Secretly write down a build die, building (wall or forge), target (keep or forge), and an optional tactic. The other die fires. Reveal together.
@@ -23,4 +23,4 @@ Example: build a forge with 3 and shoot with 5. Your forge gains 2 and your shot
 
 The original sequential prototype scored 75.66% for the opening bot with half a point per draw. Both players now build before either shot lands. The revised game gives both captains the same three tactics. In 5,000 simulated Veteran mirror matches with tactics, Blue scored 51.36%, with 13.44% drawn and an average of 5.34 rounds. These are automated balance checks. Human enjoyment is still subjective.
 
-Run `node test.mjs` for simulations. Edit rules.mjs for mechanics, art.mjs for artwork, game.mjs and index.html for the interface. Run `node build.mjs` to regenerate both standalone files.
+Run `node test.mjs` for simulations. Edit rules.mjs for mechanics, art.mjs for artwork, game.mjs and index.html for the interface. Run `node build.mjs` to regenerate the three standalone HTML files.
