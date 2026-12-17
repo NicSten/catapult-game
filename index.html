@@ -29,18 +29,42 @@ dialog::backdrop{background:#152238aa}
 @keyframes swing{30%,75%{transform:rotate(93deg)}}
 .ball{position:absolute;top:44%;left:29%;width:3%;aspect-ratio:1;border-radius:100%;background:#474961;border:3px solid #242738;animation:flight .75s ease-in forwards}
 .ball.enemy{animation-name:returnShot}
-@keyframes flight{50%{top:2%}100%{left:84%;top:60%}}
-@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:13%;top:60%}}
+@keyframes flight{50%{top:2%}100%{left:var(--landing);top:60%}}
+@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:var(--landing);top:60%}}
 @media(max-width:900px){.controls{display:grid;grid-template-columns:1fr 1fr}.stats{font-size:14px}small{font-size:10px}}
 @media(max-width:550px){header button,section button{font-size:13px;padding:9px 5px}header,.line,.dice{gap:5px}.stats{font-size:12px;gap:5px}.round{font-size:18px}small{letter-spacing:0}.controls{gap:9px}label,#news{font-size:12px}#fire{font-size:17px;height:94px}.team{width:41%}h1 span{display:none}}
+
+#tactics:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:18px}
+#tactics button{flex:1;font-size:15px;padding:8px 3px}
+em{font-weight:500;font-style:normal;font-size:.91em}
+.controls{margin-top:16px}
+#modes button{display:block;width:100%;margin-top:12px}
+#pass::backdrop{background:#202941}
+.burning{background:#ffb627;box-shadow:0 0 18px 8px #ff6235}
+.pop{position:absolute;top:45%;color:white;background:#222c43;border:2px solid white;border-radius:10px;padding:.2em .4em;font-size:clamp(14px,2.5vw,32px);animation:float 1.3s both;pointer-events:none}
+@keyframes float{from{transform:translate(-50%,0) scale(.6)}25%,70%{transform:translate(-50%,-40%)}to{transform:translate(-50%,-100%);opacity:0}}
+@media(max-width:900px){em{display:block}#tactics{flex-wrap:wrap}#tactics strong{width:100%;font-size:14px}}
+@media(max-width:550px){header{flex-wrap:wrap}header button{font-size:12px}#tactics button{font-size:12px}#tactics:not([hidden]){gap:5px}}
+@media(max-height:820px) and (min-width:901px){main{width:min(97%,120vh);min-width:890px;padding:8px 0}#game{margin-top:10px}.stats{padding:6px 2%}#tactics:not([hidden]){margin-top:12px}}
+#history{margin:8px 0 16px;padding:6px 10px;font-size:14px}
+#ledger p{font-weight:500;margin:4px 0}#ledger article{margin:12px 0}
+#ledger{max-height:55vh;overflow:auto}
 </style>
-<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button onclick="rules.showModal()">How to play</button><button id="reset">New game</button></div></header>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">Solo ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
-<div class="controls"></div></main>
+<div id="tactics"></div><div class="controls"></div><button id="history" onclick="document.querySelector('#log').showModal()">Battle log</button></main>
+<dialog id="log"><h2>Battle log</h2><div id="ledger"></div><button onclick="this.parentElement.close()">Close</button></dialog>
+<dialog id="modes"><h2>Start a new battle</h2>Choosing a mode resets the current match.
+<button data-mode="solo">Solo · Only you can reroll</button>
+<button data-mode="hard">Veteran · Both sides reroll</button>
+<button data-mode="local">2 players · Pass and play</button>
+<button onclick="this.parentElement.close()">Cancel</button></dialog>
+<dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
-<p>You command Blue Keep. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
+<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
-<p>Walls absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls get one extra point and absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
 <p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
+<p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24. Each tactic can be used once per match.</p>
 <button onclick="rules.close()">Back to battle</button></dialog>
 <script type="module" src="game.mjs"></script></html>

@@ -29,21 +29,45 @@ dialog::backdrop{background:#152238aa}
 @keyframes swing{30%,75%{transform:rotate(93deg)}}
 .ball{position:absolute;top:44%;left:29%;width:3%;aspect-ratio:1;border-radius:100%;background:#474961;border:3px solid #242738;animation:flight .75s ease-in forwards}
 .ball.enemy{animation-name:returnShot}
-@keyframes flight{50%{top:2%}100%{left:84%;top:60%}}
-@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:13%;top:60%}}
+@keyframes flight{50%{top:2%}100%{left:var(--landing);top:60%}}
+@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:var(--landing);top:60%}}
 @media(max-width:900px){.controls{display:grid;grid-template-columns:1fr 1fr}.stats{font-size:14px}small{font-size:10px}}
 @media(max-width:550px){header button,section button{font-size:13px;padding:9px 5px}header,.line,.dice{gap:5px}.stats{font-size:12px;gap:5px}.round{font-size:18px}small{letter-spacing:0}.controls{gap:9px}label,#news{font-size:12px}#fire{font-size:17px;height:94px}.team{width:41%}h1 span{display:none}}
+
+#tactics:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:18px}
+#tactics button{flex:1;font-size:15px;padding:8px 3px}
+em{font-weight:500;font-style:normal;font-size:.91em}
+.controls{margin-top:16px}
+#modes button{display:block;width:100%;margin-top:12px}
+#pass::backdrop{background:#202941}
+.burning{background:#ffb627;box-shadow:0 0 18px 8px #ff6235}
+.pop{position:absolute;top:45%;color:white;background:#222c43;border:2px solid white;border-radius:10px;padding:.2em .4em;font-size:clamp(14px,2.5vw,32px);animation:float 1.3s both;pointer-events:none}
+@keyframes float{from{transform:translate(-50%,0) scale(.6)}25%,70%{transform:translate(-50%,-40%)}to{transform:translate(-50%,-100%);opacity:0}}
+@media(max-width:900px){em{display:block}#tactics{flex-wrap:wrap}#tactics strong{width:100%;font-size:14px}}
+@media(max-width:550px){header{flex-wrap:wrap}header button{font-size:12px}#tactics button{font-size:12px}#tactics:not([hidden]){gap:5px}}
+@media(max-height:820px) and (min-width:901px){main{width:min(97%,120vh);min-width:890px;padding:8px 0}#game{margin-top:10px}.stats{padding:6px 2%}#tactics:not([hidden]){margin-top:12px}}
+#history{margin:8px 0 16px;padding:6px 10px;font-size:14px}
+#ledger p{font-weight:500;margin:4px 0}#ledger article{margin:12px 0}
+#ledger{max-height:55vh;overflow:auto}
 </style>
-<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button onclick="rules.showModal()">How to play</button><button id="reset">New game</button></div></header>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">Solo ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
-<div class="controls"></div></main>
+<div id="tactics"></div><div class="controls"></div><button id="history" onclick="document.querySelector('#log').showModal()">Battle log</button></main>
+<dialog id="log"><h2>Battle log</h2><div id="ledger"></div><button onclick="this.parentElement.close()">Close</button></dialog>
+<dialog id="modes"><h2>Start a new battle</h2>Choosing a mode resets the current match.
+<button data-mode="solo">Solo · Only you can reroll</button>
+<button data-mode="hard">Veteran · Both sides reroll</button>
+<button data-mode="local">2 players · Pass and play</button>
+<button onclick="this.parentElement.close()">Cancel</button></dialog>
+<dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
-<p>You command Blue Keep. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
+<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
-<p>Walls absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls get one extra point and absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
 <p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
+<p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24. Each tactic can be used once per match.</p>
 <button onclick="rules.close()">Back to battle</button></dialog>
-<script type="module">function army(){return {hp:24,wall:0,forge:0}}
+<script type="module">function army(){return {hp:24,wall:0,forge:0,spent:[]}}
 const roll=()=>1+Math.floor(Math.random()*6)
 const bricks=d=>Math.ceil(d/2)
 function build(a,type,d){
@@ -74,6 +98,45 @@ function plan(a,b,dice){
  return {type,index:1-hi,target:b.forge && b.forge<=n && n<b.hp && b.hp>6?'forge':'keep'}
 }
 
+// Each captain may spend one of these orders per volley, once each per match.
+const tactics={
+ salvo:['Barrage','+3 power'],
+ vault:['High arc','Bypass walls'],
+ mend:['Masons','Restore 4 HP']
+}
+function prepare(a,order){
+ const {type,dice,index,card}=order
+ if(card){
+  if(!Object.hasOwn(tactics,card)||a.spent.includes(card))throw Error('Unavailable tactic')
+  a.spent.push(card)
+  if(card==='mend')a.hp=Math.min(24,a.hp+4)
+ }
+ build(a,type,dice[index])
+ return power(a,dice[1-index])+(card==='salvo'?3:0)
+}
+function volley(pair,orders){
+ // Capture both powers before either forge can be destroyed.
+ const strengths=orders.map((order,i)=>prepare(pair[i],order))
+ return orders.map(({target,card},i)=>{
+  const defender=pair[1-i]
+  const wall=defender.wall
+  if(card==='vault')defender.wall=0
+  const report=hit({forge:0},defender,strengths[i],target)
+  if(card==='vault')defender.wall=wall
+  return report
+ })
+}
+function opponent(a,b,dice,round){
+ const order={...plan(a,b,dice),dice,card:null}
+ const ready=k=>!a.spent.includes(k)
+ const n=prepare({...a},order)
+ if(ready('vault') && (b.wall>=3 || (round>=4 && b.forge)))order.card='vault'
+ else if(ready('salvo') && (round>=3 || b.hp<=n+3))order.card='salvo'
+ else if(ready('mend') && a.hp<=20)order.card='mend'
+ if(order.card==='salvo'||round>=5)order.target='keep'
+ return order
+}
+
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
 const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path stroke="#493d39" stroke-width="8" d="M0 0v-40"/><path fill="#185753" d="M0-104l-22 45h8l-16 27h11l-18 23 37-6 37 6-18-23h11L14-59h8Z"/><path fill="#328268" d="M0-104l-22 45h8l-16 27h11l-18 23 37-6Z"/></g>`
 function tower(x,y,s,c){
@@ -84,6 +147,12 @@ function tower(x,y,s,c){
  <path d="M0-155v-34"/><path fill="${c}" d="M1-188l43 6-11 8 11 10-43-5Z"/>
  <path fill="#29333c" d="M-8-31v-14q6-14 12 0v14Z"/>
  <path stroke="#b48765" stroke-width="4" d="M-23-54h8m24 34h10m-39 7h7"/></g>`
+}
+function smoke(hp){
+ if(hp>12)return ''
+ const count=hp===0?10:hp<=6?6:3
+ return repeat(count,k=>`<circle cx="${120+Math.sin(k)*12+k*4}" cy="${205-k*19}" r="${10+k*2}" fill="#3c3437" opacity="${.66-k*.05}"/>`)+
+ '<path fill="#fa7427" d="M99 226q-8-15 10-44l5 20 12-30q22 45 6 54Z"/><path fill="#ffdd56" d="M109 226l10-24 6 24Z"/>'
 }
 function side(a,i){
  let c=i?'#e84e35':'#2875df'
@@ -108,7 +177,7 @@ function side(a,i){
  <path fill="#bd733b" d="M-59-17H57V0H-59ZM-33-17L0-77l34 60H18L0-50l-17 33Z"/>
  <g class="arm"><path fill="#f0ad54" d="M-63-110L45-36l-8 10-110-73Z"/><circle cx="-67" cy="-119" r="17" fill="#535568"/><path fill="#aa6035" d="M-93-115h51q-22 42-51 0Z"/></g>
  ${[-38,36].map(x=>`<circle cx="${x}" r="19" fill="#94512e"/><circle cx="${x}" r="9" fill="#f4c16d"/>`).join('')}
- <circle cy="-63" r="8" fill="#ffd782"/></g></g></g>`
+ <circle cy="-63" r="8" fill="#ffd782"/></g></g>${smoke(a.hp)}</g>`
 }
 function board(pair){
  return `<svg viewBox="0 0 1200 400" xmlns="http://www.w3.org/2000/svg">
@@ -128,23 +197,42 @@ function board(pair){
 
 
 const $=s=>document.querySelector(s)
-let pair,dice,index,type,target,used,round,result,busy,enemy,move
+let pair,round,result,orders,player,busy,used,current,mode='solo',audio
+const names=['Blue','Ember']
+const wait=ms=>new Promise(done=>setTimeout(done,ms))
+function tone(freq,end,length,volume=.08){
+ if(!audio)return
+ const osc=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime
+ osc.connect(gain).connect(audio.destination)
+ osc.frequency.value=freq
+ osc.frequency.exponentialRampToValueAtTime(end,now+length)
+ gain.gain.value=volume
+ gain.gain.exponentialRampToValueAtTime(.001,now+length)
+ osc.start();osc.stop(now+length)
+}
 function start(){
+ $('#ledger').replaceChildren()
+ $('#history').hidden=true
  pair=[army(),army()]
  round=1
  result=null
+ $('#news').textContent='Bring down the rival keep. Each tactic works once per match.'
  next()
- $('#news').textContent='Choose a build die. The other die powers your catapult.'
 }
 function next(){
- dice=[roll(),roll()]
- index=+(dice[1]<dice[0])
+ orders=[]
+ if(mode!=='local'){
+  const dice=[roll(),roll()].sort((a,b)=>a-b)
+  if(mode==='hard' && dice[0]<3)dice[0]=roll()
+  orders[1]=opponent(pair[1],pair[0],dice,round)
+ }
+ turn(0)
+}
+function turn(i){
+ player=i
  used=false
- type=pair[0].forge?'wall':'forge'
- target='keep'
- enemy=[roll(),roll()].sort((a,b)=>a-b)
- if(enemy[0]<3)enemy[0]=roll()
- move=plan(pair[1],pair[0],enemy)
+ let dice=[roll(),roll()]
+ current={dice,index:+(dice[1]<dice[0]),type:pair[i].forge?'wall':'forge',target:'keep',card:null}
  draw()
 }
 function face(n){
@@ -152,51 +240,125 @@ function face(n){
 }
 function draw(){
  $('#scene').innerHTML=board(pair)
- let teams=pair.map((a,i)=>`<div class="team"><div class="line"><b>${i?'Ember · CPU':'Blue · You'}</b><b>${a.hp} / 24</b></div><div class="bar"><div style="width:${100*a.hp/24}%"></div></div><small>Wall ${a.wall}/6　 Forge ${a.forge}/5</small></div>`)
+ let teams=pair.map((a,i)=>`<div class="team"><div class="line"><b>${mode==='local'?names[i]:i?'Ember · CPU':'Blue · You'}</b><b>${a.hp} / 24</b></div><div class="bar"><div style="width:${100*a.hp/24}%"></div></div><small>Wall ${a.wall}/6　 Forge ${a.forge}/5</small></div>`)
  $('.stats').innerHTML=teams.join(`<div><small>ROUND</small><div class="round">${round}/10</div></div>`)
- let a=pair[0],n=bricks(dice[index]),preview={...a}
- build(preview,type,dice[index])
+ let {dice,index,type,target,card}=current
+ const a=pair[player],n=bricks(dice[index])
+ const strength=result===null && prepare({...a,spent:[...a.spent]},current)
+ const over=result!==null
+ $('#tactics').hidden=over
+ $('#tactics').innerHTML='<strong>'+names[player]+' tactics</strong>'+Object.entries(tactics).map(([key,[name,desc]])=>{
+  const spent=a.spent.includes(key),full=key==='mend'&&a.hp===24
+  return '<button data-card="'+key+'" aria-pressed="'+(key===card)+'" class="'+(card===key?'selected':'')+'" '+(spent||full?'disabled':'')+'>'+name+' <em>'+(spent?'Spent':full?'Full HP':desc)+'</em></button>'
+ }).join('')
  const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
  $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
  `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
  <section><label>2　BUILD</label>${btn('wall','▦　Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge','⚒　Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
  <section><label>3　AIM</label>${btn('keep','♜　Enemy keep',target==='keep')}${btn('raid','⚒　Enemy forge',target==='forge')}</section>
- <section><label>4　LAUNCH</label><button id="fire">Fire!　➜<span>${power(preview,dice[1-index])} power${preview.forge?' (+2 included)':''}</span></button></section>`
+ <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${card==="vault"?" · High arc":""}</span></button></section>`
 }
 $('.controls').onclick=e=>{
  let id=e.target.closest('button')?.id
  if(busy||!id)return
  if(id==='again')return start()
  if(id==='fire')return launch()
- if(id==='reroll'&&!used){dice[index]=roll();used=true}
- if(id==='d0'||id==='d1')index=+id[1]
- if(id==='wall'||id==='forge')type=id
- if(id==='raid'||id==='keep')target=id==='raid'?'forge':'keep'
+ if(id==='reroll'&&!used){
+  current.dice[current.index]=roll()
+  used=true
+  tone(620,150,.17)
+ }
+ if(id==='d0'||id==='d1')current.index=+id[1]
+ if(id==='wall'||id==='forge')current.type=id
+ if(id==='raid'||id==='keep')current.target=id==='raid'?'forge':'keep'
  draw()
+}
+$('#tactics').onclick=e=>{
+ const key=e.target.closest('button')?.dataset.card
+ if(!busy&&key){current.card=current.card===key?null:key;draw()}
 }
 async function launch(){
+ orders[player]=current
+ if(mode==='local'&&!player){
+  $('.controls').replaceChildren()
+  $('#tactics').replaceChildren()
+  handoff(1)
+  return
+ }
  busy=true
- let [a,b]=pair
- build(a,type,dice[index])
- build(b,move.type,enemy[move.index])
- draw()
  document.querySelectorAll('main button').forEach(x=>x.disabled=true)
- $('#news').textContent='Ember builds a '+move.type+' and aims at your '+move.target+'!'
+ const preview=structuredClone(pair)
+ orders.forEach((order,i)=>prepare(preview[i],order))
+ $('#scene').innerHTML=board(preview)
+ $('#news').textContent=orders.map((o,i)=>names[i]+' builds a '+o.type+(o.card?' • '+tactics[o.card][0]:'')).join('   /   ')
  $('#scene').classList.add('flying')
- await new Promise(r=>setTimeout(r,210))
- $('#scene').insertAdjacentHTML('beforeend','<div class="ball"></div><div class="ball enemy"></div>')
- await new Promise(r=>setTimeout(r,750))
+ tone(140,670,.35)
+ await wait(210)
+ orders.forEach((o,i)=>{
+  const ball=document.createElement('div')
+  ball.className='ball'+(i?' enemy':'')+(o.card==='salvo'?' burning':'')
+  ball.style.setProperty('--landing',o.target==='forge'?(i?'5%':'92%'):(i?'13%':'84%'))
+  $('#scene').append(ball)
+ })
+ await wait(750)
  $('#scene').classList.remove('flying')
- let out=hit({...a},b,dice[1-index],target)
- // Preserve the rival's pre-impact forge for simultaneous shots.
- let back=hit({...b,forge:b.forge+out.broken},a,enemy[1-move.index],move.target)
+ tone(135,32,.45,.24)
+ const reports=volley(pair,orders)
+ const entry=document.createElement('article')
+ const heading=document.createElement('strong')
+ heading.textContent='Round '+round
+ entry.append(heading)
+ orders.forEach(({dice,index,type,target,card},i)=>{
+  const row=document.createElement('p')
+  const h=reports[i]
+  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
+  entry.append(row)
+ })
+ $('#ledger').prepend(entry)
+ $('#history').hidden=false
+ document.querySelector('#history').disabled=false
  const report=h=>[h.damage+' keep',h.shield&&h.shield+' blocked',h.broken&&h.broken+' forge'].filter(Boolean).join(', ')
- $('#news').textContent='You hit for '+report(out)+'　•　Ember hit for '+report(back)
+ $('#news').textContent=reports.map((h,i)=>names[i]+' hit for '+report(h)+(orders[i].card?' · '+tactics[orders[i].card][0]:'')).join('   /   ')
  result=outcome(pair,round)
- if(result===null){round++;next()}else draw()
+ if(result===null){round++;next();if(mode==='local')handoff(0)}else draw()
+ reports.forEach((h,i)=>{
+  const pop=document.createElement('b')
+  pop.className='pop'
+  pop.style.left=i?'15%':'85%'
+  pop.textContent=h.damage?'−'+h.damage:h.broken?'Forge hit':'Blocked!'
+  $('#scene').append(pop)
+  setTimeout(()=>pop.remove(),1300)
+ })
  busy=false
  document.querySelectorAll('header button').forEach(x=>x.disabled=false)
+ if(result!==null){
+  for(const freq of result===1?[330,440,660]:[330,247,165]){
+   tone(freq,freq,.23)
+   await wait(150)
+  }
+ }
 }
-$('#reset').onclick=start
+$('#pass').oncancel=e=>e.preventDefault()
+function handoff(i){
+ const dialog=$('#pass')
+ dialog.querySelector('h2').textContent='Pass to '+names[i]
+ dialog.querySelector('p').textContent=i?'Blue orders locked. Plan in secret.':$('#news').textContent
+ $('#ready').onclick=()=>{dialog.close();if(i)turn(1)}
+ dialog.showModal()
+}
+$('#reset').onclick=()=>$('#modes').showModal()
+$('#modes').onclick=e=>{
+ if(e.target.dataset.mode){
+  mode=e.target.dataset.mode
+  $('#reset').textContent={solo:'Solo',hard:'Veteran',local:'2 players'}[mode]+' ▾'
+  $('#modes').close()
+  start()
+ }
+}
+$('#sound').onclick=()=>{
+ if(audio){audio.close();audio=null}
+ else{audio=new AudioContext();tone(380,760,.22)}
+ $('#sound').textContent=audio?'Sound on':'Sound off'
+}
 start()
 </script></html>
