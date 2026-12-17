@@ -73,17 +73,20 @@ button{background:linear-gradient(#fffdf4,#f7e8c6)}
 <button onclick="this.parentElement.close()">Cancel</button></dialog>
 <dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
-<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
+<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
-<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls get one extra point and absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p><b>Rally</b> gives you +1 power if you start a round at least 3 health behind. The preview includes this bonus, even if you use Masons.</p>
 <p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
 <p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24. Each tactic can be used once per match.</p>
 <button onclick="rules.close()">Back to battle</button></dialog>
 <script type="module">function army(){return {hp:24,wall:0,forge:0,spent:[]}}
 const roll=()=>1+Math.floor(Math.random()*6)
 const bricks=d=>Math.ceil(d/2)
+const wallGain=(a,d)=>Math.min(6-a.wall,bricks(d)+(a.forge?1:2))
+const rally=(a,b)=>a.hp+3<=b.hp?1:0
 function build(a,type,d){
- if(type==='wall') a.wall=Math.min(6,a.wall+bricks(d)+1)
+ if(type==='wall') a.wall+=wallGain(a,d)
  else a.forge=Math.min(5,a.forge+bricks(d))
 }
 function power(a,d){return d+(a.forge?2:0)}
@@ -93,13 +96,14 @@ function hit(a,b,d,target){
  n-=shield
  let broken=target==='forge'?Math.min(n,b.forge):0
  b.forge-=broken
+ b.excess=Math.max(0,n-broken-b.hp)
  b.hp=Math.max(0,b.hp-n+broken)
  return {shield,broken,damage:n-broken}
 }
 function outcome(pair,round){
  let [a,b]=pair
  if(round<10 && a.hp && b.hp)return null
- return Math.sign(a.hp-b.hp)
+ return Math.sign(a.hp-b.hp || (b.excess||0)-(a.excess||0))
 }
 function plan(a,b,dice){
  let hi=+(dice[1]>dice[0]),lo=1-hi
@@ -128,17 +132,18 @@ function prepare(a,order){
 }
 function volley(pair,orders){
  // Capture both powers before either forge can be destroyed.
- const strengths=orders.map((order,i)=>prepare(pair[i],order))
+ const boost=pair.map((a,i)=>rally(a,pair[1-i]))
+ const strengths=orders.map((order,i)=>prepare(pair[i],order)+boost[i])
  return orders.map(({target,card},i)=>{
   const defender=pair[1-i]
   const wall=defender.wall
   if(card==='vault')defender.wall=0
   const report=hit({forge:0},defender,strengths[i],target)
   if(card==='vault')defender.wall=wall
-  return report
+  return {...report,boost:boost[i]}
  })
 }
-function opponent(a,b,dice,round){
+function opponent(a,b,dice,round,hard=false){
  const order={...plan(a,b,dice),dice,card:null}
  const ready=k=>!a.spent.includes(k)
  const n=prepare({...a},order)
@@ -146,6 +151,7 @@ function opponent(a,b,dice,round){
  else if(ready('salvo') && (round>=3 || b.hp<=n+3))order.card='salvo'
  else if(ready('mend') && a.hp<=20)order.card='mend'
  if(order.card==='salvo'||round>=5)order.target='keep'
+ if(hard && round<=2 && b.forge<3 && n>=5)order.target='forge'
  return order
 }
 
@@ -291,7 +297,7 @@ function next(){
  if(mode!=='local'){
   const dice=[roll(),roll()].sort((a,b)=>a-b)
   if(mode==='hard' && dice[0]<3)dice[0]=roll()
-  orders[1]=opponent(pair[1],pair[0],dice,round)
+  orders[1]=opponent(pair[1],pair[0],dice,round,mode==="hard")
  }
  turn(0)
 }
@@ -311,7 +317,8 @@ function draw(){
  $('.stats').innerHTML=teams.join(`<div><small>ROUND</small><div class="round">${round}/10</div></div>`)
  let {dice,index,type,target,card}=current
  const a=pair[player],n=bricks(dice[index])
- const strength=result===null && prepare({...a,spent:[...a.spent]},current)
+ const boost=rally(a,pair[1-player])
+ const strength=result===null && prepare({...a,spent:[...a.spent]},current)+boost
  const over=result!==null
  $('#tactics').hidden=over
  $('#tactics').innerHTML='<strong>'+names[player]+' tactics</strong>'+Object.entries(tactics).map(([key,[name,desc]])=>{
@@ -321,9 +328,9 @@ function draw(){
  const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
  $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
  `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
- <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
+ <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+wallGain(a,dice[index]),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
  <section><label>3　AIM</label>${btn('keep',emblem('keep',!player)+'Enemy keep',target==='keep')}${btn('raid',emblem('forge')+'Enemy forge',target==='forge')}</section>
- <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${card==="vault"?" · High arc":""}</span></button></section>`
+ <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${boost?" · +1 rally":""}</span></button></section>`
 }
 $('.controls').onclick=e=>{
  let id=e.target.closest('button')?.id
@@ -378,7 +385,7 @@ async function launch(){
  orders.forEach(({dice,index,type,target,card},i)=>{
   const row=document.createElement('p')
   const h=reports[i]
-  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
+  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+(h.boost?' +1 rally':'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
   entry.append(row)
  })
  $('#ledger').prepend(entry)
@@ -387,6 +394,11 @@ async function launch(){
  const report=h=>[h.damage+' keep',h.shield&&h.shield+' blocked',h.broken&&h.broken+' forge'].filter(Boolean).join(', ')
  $('#news').textContent=reports.map((h,i)=>names[i]+' hit for '+report(h)+(orders[i].card?' · '+tactics[orders[i].card][0]:'')).join('   /   ')
  result=outcome(pair,round)
+ if(!pair[0].hp && !pair[1].hp){
+  const note='Both keeps fell! Excess damage dealt · Blue '+pair[1].excess+' / Ember '+pair[0].excess
+  $('#news').textContent=note
+  entry.append(note)
+ }
  if(result===null){round++;next();if(mode==='local')handoff(0)}else draw()
  reports.forEach((h,i)=>{
   const pop=document.createElement('b')

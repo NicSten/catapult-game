@@ -1,8 +1,10 @@
 export function army(){return {hp:24,wall:0,forge:0,spent:[]}}
 export const roll=()=>1+Math.floor(Math.random()*6)
 export const bricks=d=>Math.ceil(d/2)
+export const wallGain=(a,d)=>Math.min(6-a.wall,bricks(d)+(a.forge?1:2))
+export const rally=(a,b)=>a.hp+3<=b.hp?1:0
 export function build(a,type,d){
- if(type==='wall') a.wall=Math.min(6,a.wall+bricks(d)+1)
+ if(type==='wall') a.wall+=wallGain(a,d)
  else a.forge=Math.min(5,a.forge+bricks(d))
 }
 export function power(a,d){return d+(a.forge?2:0)}
@@ -12,13 +14,14 @@ export function hit(a,b,d,target){
  n-=shield
  let broken=target==='forge'?Math.min(n,b.forge):0
  b.forge-=broken
+ b.excess=Math.max(0,n-broken-b.hp)
  b.hp=Math.max(0,b.hp-n+broken)
  return {shield,broken,damage:n-broken}
 }
 export function outcome(pair,round){
  let [a,b]=pair
  if(round<10 && a.hp && b.hp)return null
- return Math.sign(a.hp-b.hp)
+ return Math.sign(a.hp-b.hp || (b.excess||0)-(a.excess||0))
 }
 export function plan(a,b,dice){
  let hi=+(dice[1]>dice[0]),lo=1-hi
@@ -47,17 +50,18 @@ export function prepare(a,order){
 }
 export function volley(pair,orders){
  // Capture both powers before either forge can be destroyed.
- const strengths=orders.map((order,i)=>prepare(pair[i],order))
+ const boost=pair.map((a,i)=>rally(a,pair[1-i]))
+ const strengths=orders.map((order,i)=>prepare(pair[i],order)+boost[i])
  return orders.map(({target,card},i)=>{
   const defender=pair[1-i]
   const wall=defender.wall
   if(card==='vault')defender.wall=0
   const report=hit({forge:0},defender,strengths[i],target)
   if(card==='vault')defender.wall=wall
-  return report
+  return {...report,boost:boost[i]}
  })
 }
-export function opponent(a,b,dice,round){
+export function opponent(a,b,dice,round,hard=false){
  const order={...plan(a,b,dice),dice,card:null}
  const ready=k=>!a.spent.includes(k)
  const n=prepare({...a},order)
@@ -65,5 +69,6 @@ export function opponent(a,b,dice,round){
  else if(ready('salvo') && (round>=3 || b.hp<=n+3))order.card='salvo'
  else if(ready('mend') && a.hp<=20)order.card='mend'
  if(order.card==='salvo'||round>=5)order.target='keep'
+ if(hard && round<=2 && b.forge<3 && n>=5)order.target='forge'
  return order
 }

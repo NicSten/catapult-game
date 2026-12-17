@@ -12,29 +12,17 @@ assert.equal(pair[0].hp,13)
 assert.equal(outcome([army(),army()],10),0)
 assert.equal(outcome([{hp:0},army()],1),-1)
 
-let seed=47
-const die=()=>1+Math.floor((seed=Math.imul(1664525,seed)+1013904223>>>0)*6/2**32)
-for(let strategy of ['default','raid','adaptive']){
- let wins=0,rounds=0,draws=0
- for(let i=0;i<5000;i++){
-  let pair=[army(),army()]
-  for(let r=1;;r++){
-   let orders=pair.map((a,j)=>{
-    const dice=[die(),die()].sort((x,y)=>x-y)
-    if((!j||strategy==='adaptive')&&dice[0]<3)dice[0]=die()
-    const p=opponent(a,pair[1-j],dice,r)
-    if(!j && strategy!=='adaptive'){
-     p.index=+(dice[0]>dice[1])
-     p.type=a.forge?'wall':'forge'
-     p.target=strategy==='raid'?'forge':'keep'
-     if(strategy==='default')p.card=null
-    }
-    return p
-   })
-   volley(pair,orders)
-   let result=outcome(pair,r)
-   if(result!==null){wins+=(result+1)/2;rounds+=r;draws+=result===0;break}
-  }
- }
- console.log(strategy,{score:wins/50,rounds:rounds/5000,draws:draws/50})
-}
+const wall={...order(),type:'wall'}
+pair=[army(),{...army(),forge:2}]
+const blocks=volley(pair,[wall,wall])
+assert.deepEqual(blocks.map(h=>h.shield),[3,4])
+pair=[{...army(),hp:18},{...army(),hp:21}]
+const rallyHits=volley(pair,[order('mend'),order()])
+assert.deepEqual(rallyHits.map(h=>h.damage),[8,7])
+pair=[{...army(),hp:2},{...army(),hp:3}]
+volley(pair,[order(),order()])
+assert.equal(outcome(pair,4),-1)
+assert.equal(outcome(pair.reverse(),4),1)
+assert.equal(opponent(army(),army(),[2,5],1,true).target,'forge')
+assert.equal(opponent(army(),army(),[2,5],1,false).target,'keep')
+console.log('Rules passed')

@@ -1,4 +1,4 @@
-import {army,roll,bricks,opponent,prepare,tactics,volley,outcome} from './rules.mjs'
+import {army,roll,bricks,wallGain,rally,opponent,prepare,tactics,volley,outcome} from './rules.mjs'
 import {board,emblem} from './art.mjs'
 const $=s=>document.querySelector(s)
 let pair,round,result,orders,player,busy,used,current,mode='solo',audio
@@ -28,7 +28,7 @@ function next(){
  if(mode!=='local'){
   const dice=[roll(),roll()].sort((a,b)=>a-b)
   if(mode==='hard' && dice[0]<3)dice[0]=roll()
-  orders[1]=opponent(pair[1],pair[0],dice,round)
+  orders[1]=opponent(pair[1],pair[0],dice,round,mode==="hard")
  }
  turn(0)
 }
@@ -48,7 +48,8 @@ function draw(){
  $('.stats').innerHTML=teams.join(`<div><small>ROUND</small><div class="round">${round}/10</div></div>`)
  let {dice,index,type,target,card}=current
  const a=pair[player],n=bricks(dice[index])
- const strength=result===null && prepare({...a,spent:[...a.spent]},current)
+ const boost=rally(a,pair[1-player])
+ const strength=result===null && prepare({...a,spent:[...a.spent]},current)+boost
  const over=result!==null
  $('#tactics').hidden=over
  $('#tactics').innerHTML='<strong>'+names[player]+' tactics</strong>'+Object.entries(tactics).map(([key,[name,desc]])=>{
@@ -58,9 +59,9 @@ function draw(){
  const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
  $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
  `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
- <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
+ <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+wallGain(a,dice[index]),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
  <section><label>3　AIM</label>${btn('keep',emblem('keep',!player)+'Enemy keep',target==='keep')}${btn('raid',emblem('forge')+'Enemy forge',target==='forge')}</section>
- <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${card==="vault"?" · High arc":""}</span></button></section>`
+ <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${boost?" · +1 rally":""}</span></button></section>`
 }
 $('.controls').onclick=e=>{
  let id=e.target.closest('button')?.id
@@ -115,7 +116,7 @@ async function launch(){
  orders.forEach(({dice,index,type,target,card},i)=>{
   const row=document.createElement('p')
   const h=reports[i]
-  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
+  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+(h.boost?' +1 rally':'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
   entry.append(row)
  })
  $('#ledger').prepend(entry)
@@ -124,6 +125,11 @@ async function launch(){
  const report=h=>[h.damage+' keep',h.shield&&h.shield+' blocked',h.broken&&h.broken+' forge'].filter(Boolean).join(', ')
  $('#news').textContent=reports.map((h,i)=>names[i]+' hit for '+report(h)+(orders[i].card?' · '+tactics[orders[i].card][0]:'')).join('   /   ')
  result=outcome(pair,round)
+ if(!pair[0].hp && !pair[1].hp){
+  const note='Both keeps fell! Excess damage dealt · Blue '+pair[1].excess+' / Ember '+pair[0].excess
+  $('#news').textContent=note
+  entry.append(note)
+ }
  if(result===null){round++;next();if(mode==='local')handoff(0)}else draw()
  reports.forEach((h,i)=>{
   const pop=document.createElement('b')
