@@ -35,3 +35,8 @@ const predict=(type,target)=>captain({...army(),hp:17},{...army(),hp:16},
  [1,5],4,Array(3).fill({type,target}))
 assert.equal(predict('wall','keep').target,'keep')
 assert.equal(predict('forge','forge').target,'forge')
+
+// A projected defeat should still use the stronger shot and avoid a full wall.
+const last=captain({...army(),hp:14,forge:1,wall:6},army(),[6,1],10)
+assert.equal(last.index,1)
+assert.equal(last.type,'forge')

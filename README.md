@@ -24,3 +24,9 @@ Example: build a forge with 3 and shoot with 5. Your forge gains 2 and your shot
 See [simulation results](BALANCE.md) for the latest matchup comparisons and limitations.
 
 Run `node test.mjs` for rule checks and `node simulate.mjs` for simulations. Edit rules.mjs for mechanics, art.mjs for artwork, game.mjs and index.html for the interface. Run `node build.mjs` to regenerate the three standalone HTML files.
+
+## Regression checks
+
+- `node test.mjs` checks legality, simultaneous resolution, symmetry, damage accounting and tiebreakers.
+- `node captain-test.mjs` plays 1,000 seeded matches and checks adaptive targeting and final-round choices.
+- `python browser-test.py` runs the standalone HTML in headless Chromium with Python Playwright. Supply a URL as the first argument to test a running demo instead. The checks include keyboard focus, narrow screens, reduced motion, hidden dice during handoffs, the battle log and rematches.

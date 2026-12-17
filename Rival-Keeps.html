@@ -56,11 +56,14 @@ button{background:linear-gradient(#fffdf4,#f7e8c6)}
 .face{background:linear-gradient(135deg,#fff,#fff7e3 68%,#edcf96);box-shadow:inset 2px 2px white,0 4px #ae8861,0 5px 6px #48373155}
 .face i{box-shadow:inset 0 2px 2px #0009,0 1px white}
 #fire{background:linear-gradient(#ffdd70,#ffac26);box-shadow:inset 0 3px #fff2ad,0 3px #283044}
-.bar div{background-image:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 2px),#222c4355 calc(16.6667% - 2px) 16.6667%)!important}
+.bar{position:relative}.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 2px),#222c4355 calc(16.6667% - 2px) 16.6667%)}
 .flying .load{animation:release .96s forwards}
 @keyframes release{0%,21%{opacity:1}22%,100%{opacity:0}}
 @media(max-width:980px){.badge{width:1.35em;margin-right:4px}#tactics em{display:block}}
 @media(max-width:580px){#tactics .badge{display:block;margin:auto;width:1.65em}}
+button:focus-visible{outline:3px solid #2464bc;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.flying .arm,.flying .load,.pop{animation:none}.ball{display:none}.pop{transform:translateX(-50%)}button:hover:enabled,button:active:enabled{transform:none}}
+@media(max-width:550px){#fire span{font-size:12px}#reroll{font-size:12px}}
 </style>
 <main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">CPU · Captain ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
@@ -86,6 +89,12 @@ const roll=()=>1+Math.floor(Math.random()*6)
 const bricks=d=>Math.ceil(d/2)
 const wallGain=(a,d)=>Math.min(6-a.wall,bricks(d)+(a.forge?1:2))
 const rally=(a,b)=>a.hp+3<=b.hp?1:0
+// At both caps the build die is still committed, even though nothing is gained.
+function preferredBuild(a,type){
+ if(type==='wall' && a.wall===6 && a.forge<5)return 'forge'
+ if(type==='forge' && a.forge===5 && a.wall<6)return 'wall'
+ return type
+}
 function build(a,type,d){
  if(type==='wall') a.wall+=wallGain(a,d)
  else a.forge=Math.min(5,a.forge+bricks(d))
@@ -109,9 +118,9 @@ function outcome(pair,round){
 function plan(a,b,dice){
  let hi=+(dice[1]>dice[0]),lo=1-hi
  let type=!a.forge && a.hp>5?'forge':'wall'
- if(dice[hi]>=b.hp+b.wall && a.forge)type='wall'
+ type=preferredBuild(a,type)
  if(type==='wall' && bricks(dice[hi])-bricks(dice[lo])===dice[hi]-dice[lo] && a.hp<=6 && dice[hi]<b.hp+b.wall)hi=lo
- let n=dice[hi]+(a.forge||type==='forge'?2:0)-b.wall
+ let n=dice[hi]+(a.forge||type==='forge'?2:0)+rally(a,b)-b.wall
  return {type,index:1-hi,target:b.forge && b.forge<=n && n<b.hp && b.hp>6?'forge':'keep'}
 }
 
@@ -131,7 +140,22 @@ function prepare(a,order){
  build(a,type,dice[index])
  return power(a,dice[1-index])+(card==='salvo'?3:0)
 }
+function checkOrder(a,o){
+ if(!o || !Array.isArray(o.dice) || o.dice.length!==2 ||
+    !validDie(o.dice[0]) || !validDie(o.dice[1]) ||
+    (o.index!==0 && o.index!==1) ||
+    (o.type!=='wall' && o.type!=='forge') ||
+    (o.target!=='keep' && o.target!=='forge'))throw Error('Invalid order')
+ if(o.card!=null && (!Object.hasOwn(tactics,o.card)||a.spent.includes(o.card)||
+    (o.card==='mend' && a.hp===24)))throw Error('Unavailable tactic')
+}
+const validDie=n=>Number.isInteger(n)&&n>=1&&n<=6
+
 function volley(pair,orders){
+ // Validate both commands before spending either player's resources.
+ if(orders.length!==2)throw Error('Expected two orders')
+ checkOrder(pair[0],orders[0])
+ checkOrder(pair[1],orders[1])
  // Capture both powers before either forge can be destroyed.
  const boost=pair.map((a,i)=>rally(a,pair[1-i]))
  const strengths=orders.map((order,i)=>prepare(pair[i],order)+boost[i])
@@ -147,7 +171,7 @@ function volley(pair,orders){
 function opponent(a,b,dice,round,hard=false){
  const order={...plan(a,b,dice),dice,card:null}
  const ready=k=>!a.spent.includes(k)
- const n=prepare({...a},order)
+ const n=prepare({...a},order)+rally(a,b)
  if(ready('vault') && (b.wall>=3 || (round>=4 && b.forge)))order.card='vault'
  else if(ready('salvo') && (round>=3 || b.hp<=n+3))order.card='salvo'
  else if(ready('mend') && a.hp<=20)order.card='mend'
@@ -176,17 +200,20 @@ function captain(cpu,blue,dice,round,history=[]){
    replies.push({...predicted,type:past.type,target:past.target})
   }
  }
- let best,top=-Infinity
+ let best,top=-Infinity,bestMargin=-Infinity
  const cards=[null,...Object.keys(tactics).filter(k=>!cpu.spent.includes(k)&&(k!=='mend'||cpu.hp<24))]
  for(const index of [0,1]){
   for(const type of ['wall','forge']){
+   if(preferredBuild(cpu,type)!==type)continue
    for(const target of ['keep','forge']){
     for(const card of cards){
      const order={dice,index,type,target,card}
-     let score=0
+     let score=0,margin=0
      for(const [sample,reply] of replies.entries()){
       const pair=[copyArmy(cpu),copyArmy(blue)]
       volley(pair,[order,reply])
+      // Prefer the better immediate margin if all projected outcomes tie.
+      margin+=pair[0].hp-pair[1].hp+pair[1].excess-pair[0].excess
       let result=outcome(pair,round)
       // Project one more exchange with both captains using standard tactics.
       if(result===null){
@@ -197,7 +224,7 @@ function captain(cpu,blue,dice,round,history=[]){
       }
       score+=result===null?position(pair[0])-position(pair[1]):24*result
      }
-     if(score>top){best=order;top=score}
+     if(score>top || (score===top && margin>bestMargin)){best=order;top=score;bestMargin=margin}
     }
    }
   }
@@ -357,16 +384,20 @@ function turn(i){
  player=i
  used=false
  let dice=[roll(),roll()]
- current={dice,index:+(dice[1]<dice[0]),type:pair[i].forge?'wall':'forge',target:'keep',card:null}
+ current={dice,index:+(dice[1]<dice[0]),type:preferredBuild(pair[i],pair[i].forge?'wall':'forge'),target:'keep',card:null}
  draw()
 }
 function face(n){
  return '<div class="face">'+['','5','19','159','1379','13579','134679'][n].split('').map(k=>'<i style="grid-area:'+Math.ceil(k/3)+'/'+((k-1)%3+1)+'"></i>').join('')+'</div>'
 }
-function draw(){
+function draw(boardOnly=false){
+ const focus=document.activeElement
+ const restore=focus.dataset.card?'[data-card="'+focus.dataset.card+'"]':
+  focus.id==='reroll'?'#d'+current.index:focus.id?'#'+focus.id:null
  $('#scene').innerHTML=board(pair)
  let teams=pair.map((a,i)=>`<div class="team"><div class="line"><b>${mode==='local'?names[i]:i?'Ember · CPU':'Blue · You'}</b><b>${a.hp} / 24</b></div><div class="bar"><div style="width:${100*a.hp/24}%"></div></div><small>Wall ${a.wall}/6　 Forge ${a.forge}/5</small></div>`)
  $('.stats').innerHTML=teams.join(`<div><small>ROUND</small><div class="round">${round}/10</div></div>`)
+ if(boardOnly)return
  let {dice,index,type,target,card}=current
  const a=pair[player],n=bricks(dice[index])
  const boost=rally(a,pair[1-player])
@@ -377,16 +408,17 @@ function draw(){
   const spent=a.spent.includes(key),full=key==='mend'&&a.hp===24
   return '<button data-card="'+key+'" aria-pressed="'+(key===card)+'" class="'+(card===key?'selected':'')+'" '+(spent||full?'disabled':'')+'>'+emblem(key)+name+' <em>'+(spent?'Spent':full?'Full HP':desc)+'</em></button>'
  }).join('')
- const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
+ const btn=(id,name,on)=>`<button id="${id}" ${preferredBuild(a,id)!==id?"disabled":""} aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
  $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
- `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
- <section><label>2　BUILD</label>${btn('wall',emblem('wall')+'Wall +'+wallGain(a,dice[index]),type==='wall')}${btn('forge',emblem('forge')+'Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
+ `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+' for '+(i===index?'building':'firing')+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
+ <section><label>2　BUILD</label>${btn('wall',emblem('wall')+(a.wall===6?'Wall full':'Wall +'+wallGain(a,dice[index])),type==='wall')}${btn('forge',emblem('forge')+(a.forge===5?'Forge full':'Forge +'+Math.min(5-a.forge,n)),type==='forge')}</section>
  <section><label>3　AIM</label>${btn('keep',emblem('keep',!player)+'Enemy keep',target==='keep')}${btn('raid',emblem('forge')+'Enemy forge',target==='forge')}</section>
- <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${boost?" · +1 rally":""}</span></button></section>`
+ <section><label>4　LAUNCH</label><button id="fire">${mode==="local"&&!player?"Lock in":"Fire!"}　➜<span>${strength} power${boost?" · Rally +1":""}</span></button></section>`
+ if(restore)$(restore)?.focus({preventScroll:true})
 }
 $('.controls').onclick=e=>{
  let id=e.target.closest('button')?.id
- if(busy||!id)return
+ if(busy||!id||e.target.closest('button').disabled)return
  if(id==='again')return start()
  if(id==='fire')return launch()
  if(id==='reroll'&&!used){
@@ -401,7 +433,7 @@ $('.controls').onclick=e=>{
 }
 $('#tactics').onclick=e=>{
  const key=e.target.closest('button')?.dataset.card
- if(!busy&&key){current.card=current.card===key?null:key;draw()}
+ if(!busy&&key&&!e.target.closest('button').disabled){current.card=current.card===key?null:key;draw()}
 }
 async function launch(){
  orders[player]=current
@@ -413,22 +445,24 @@ async function launch(){
  }
  busy=true
  document.querySelectorAll('main button').forEach(x=>x.disabled=true)
- const preview=structuredClone(pair)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const preview=pair.map(a=>({...a,spent:[...a.spent]}))
  orders.forEach((order,i)=>prepare(preview[i],order))
  $('#scene').innerHTML=board(preview)
  $('#news').textContent=orders.map((o,i)=>names[i]+' builds a '+o.type+(o.card?' • '+tactics[o.card][0]:'')).join('   /   ')
  $('#scene').classList.add('flying')
  tone(140,670,.35)
- await wait(210)
+ await wait(reduced?0:210)
  orders.forEach((o,i)=>{
   const ball=document.createElement('div')
   ball.className='ball'+(i?' enemy':'')+(o.card==='salvo'?' burning':'')
   ball.style.setProperty('--landing',o.target==='forge'?(i?'5%':'92%'):(i?'13%':'84%'))
   $('#scene').append(ball)
  })
- await wait(750)
+ await wait(reduced?200:750)
  $('#scene').classList.remove('flying')
  tone(135,32,.45,.24)
+ const before=pair.map(a=>({...a}))
  const reports=volley(pair,orders)
  if(mode==='captain')scouting.push({type:orders[0].type,target:orders[0].target})
  const entry=document.createElement('article')
@@ -438,7 +472,10 @@ async function launch(){
  orders.forEach(({dice,index,type,target,card},i)=>{
   const row=document.createElement('p')
   const h=reports[i]
-  row.textContent=names[i]+' built '+type+' ('+dice[index]+'), fired at the '+target+' ('+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+(h.boost?' +1 rally':'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
+  const gain=preview[i][type]-before[i][type]
+  const healed=preview[i].hp-before[i].hp
+  const power=h.shield+h.broken+h.damage
+  row.textContent=names[i]+' built '+type+' +'+gain+' (die '+dice[index]+'), fired at the '+target+' for '+power+' (die '+dice[1-index]+')'+(card?' with '+tactics[card][0]:'')+(healed?' +'+healed+' HP':'')+(h.boost?' +1 rally':'')+'. Wall absorbed '+h.shield+', forge lost '+h.broken+', keep took '+h.damage+'.'
   entry.append(row)
  })
  $('#ledger').prepend(entry)
@@ -452,7 +489,16 @@ async function launch(){
   $('#news').textContent=note
   entry.append(note)
  }
- if(result===null){round++;next();if(mode==='local')handoff(0)}else draw()
+ if(result===null){
+  round++
+  if(mode==='local'){
+   // Do not generate the next private roll until Blue has the device.
+   draw(true)
+   $('.controls').replaceChildren()
+   $('#tactics').replaceChildren()
+   handoff(0)
+  }else next()
+ }else draw()
  reports.forEach((h,i)=>{
   const pop=document.createElement('b')
   pop.className='pop'
@@ -475,7 +521,7 @@ function handoff(i){
  const dialog=$('#pass')
  dialog.querySelector('h2').textContent='Pass to '+names[i]
  dialog.querySelector('p').textContent=i?'Blue orders locked. Plan in secret.':$('#news').textContent
- $('#ready').onclick=()=>{dialog.close();if(i)turn(1)}
+ $('#ready').onclick=()=>{dialog.close();if(i)turn(1);else next()}
  dialog.showModal()
 }
 $('#reset').onclick=()=>$('#modes').showModal()

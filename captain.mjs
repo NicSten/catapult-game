@@ -1,4 +1,4 @@
-import {opponent,volley,outcome,tactics} from './rules.mjs'
+import {opponent,volley,outcome,tactics,preferredBuild} from './rules.mjs'
 
 const copyArmy=a=>({...a,spent:[...a.spent]})
 
@@ -18,17 +18,20 @@ export function captain(cpu,blue,dice,round,history=[]){
    replies.push({...predicted,type:past.type,target:past.target})
   }
  }
- let best,top=-Infinity
+ let best,top=-Infinity,bestMargin=-Infinity
  const cards=[null,...Object.keys(tactics).filter(k=>!cpu.spent.includes(k)&&(k!=='mend'||cpu.hp<24))]
  for(const index of [0,1]){
   for(const type of ['wall','forge']){
+   if(preferredBuild(cpu,type)!==type)continue
    for(const target of ['keep','forge']){
     for(const card of cards){
      const order={dice,index,type,target,card}
-     let score=0
+     let score=0,margin=0
      for(const [sample,reply] of replies.entries()){
       const pair=[copyArmy(cpu),copyArmy(blue)]
       volley(pair,[order,reply])
+      // Prefer the better immediate margin if all projected outcomes tie.
+      margin+=pair[0].hp-pair[1].hp+pair[1].excess-pair[0].excess
       let result=outcome(pair,round)
       // Project one more exchange with both captains using standard tactics.
       if(result===null){
@@ -39,7 +42,7 @@ export function captain(cpu,blue,dice,round,history=[]){
       }
       score+=result===null?position(pair[0])-position(pair[1]):24*result
      }
-     if(score>top){best=order;top=score}
+     if(score>top || (score===top && margin>bestMargin)){best=order;top=score;bestMargin=margin}
     }
    }
   }

@@ -56,11 +56,14 @@ button{background:linear-gradient(#fffdf4,#f7e8c6)}
 .face{background:linear-gradient(135deg,#fff,#fff7e3 68%,#edcf96);box-shadow:inset 2px 2px white,0 4px #ae8861,0 5px 6px #48373155}
 .face i{box-shadow:inset 0 2px 2px #0009,0 1px white}
 #fire{background:linear-gradient(#ffdd70,#ffac26);box-shadow:inset 0 3px #fff2ad,0 3px #283044}
-.bar div{background-image:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 2px),#222c4355 calc(16.6667% - 2px) 16.6667%)!important}
+.bar{position:relative}.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 2px),#222c4355 calc(16.6667% - 2px) 16.6667%)}
 .flying .load{animation:release .96s forwards}
 @keyframes release{0%,21%{opacity:1}22%,100%{opacity:0}}
 @media(max-width:980px){.badge{width:1.35em;margin-right:4px}#tactics em{display:block}}
 @media(max-width:580px){#tactics .badge{display:block;margin:auto;width:1.65em}}
+button:focus-visible{outline:3px solid #2464bc;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.flying .arm,.flying .load,.pop{animation:none}.ball{display:none}.pop{transform:translateX(-50%)}button:hover:enabled,button:active:enabled{transform:none}}
+@media(max-width:550px){#fire span{font-size:12px}#reroll{font-size:12px}}
 </style>
 <main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">CPU · Captain ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
