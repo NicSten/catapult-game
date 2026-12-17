@@ -62,18 +62,19 @@ button{background:linear-gradient(#fffdf4,#f7e8c6)}
 @media(max-width:980px){.badge{width:1.35em;margin-right:4px}#tactics em{display:block}}
 @media(max-width:580px){#tactics .badge{display:block;margin:auto;width:1.65em}}
 </style>
-<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">Solo ▾</button></div></header>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">CPU · Captain ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
 <div id="tactics"></div><div class="controls"></div><button id="history" onclick="document.querySelector('#log').showModal()">Battle log</button></main>
 <dialog id="log"><h2>Battle log</h2><div id="ledger"></div><button onclick="this.parentElement.close()">Close</button></dialog>
-<dialog id="modes"><h2>Start a new battle</h2>Choosing a mode resets the current match.
-<button data-mode="solo">Solo · Only you can reroll</button>
+<dialog id="modes"><h2>Choose your opponent</h2>Choosing a mode resets the current match.
+<button data-mode="solo">Rookie · Only you can reroll</button>
 <button data-mode="hard">Veteran · Both sides reroll</button>
+<button data-mode="captain">Captain · Adapts to your moves</button>
 <button data-mode="local">2 players · Pass and play</button>
 <button onclick="this.parentElement.close()">Cancel</button></dialog>
 <dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
-<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
+<p>You command Blue Keep against the computer. Captain studies your last three builds and targets. All computer opponents lock in their orders before you roll. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
 <p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
 <p><b>Rally</b> gives you +1 power if you start a round at least 3 health behind. The preview includes this bonus, even if you use Masons.</p>

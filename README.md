@@ -2,7 +2,7 @@
 
 Download the [game ZIP](https://github.com/NicSten/catapult-game/archive/refs/heads/main.zip), extract it and open **Rival-Keeps.html** in a browser. Play against Ember without an internet connection. The computer locks in its orders before you choose.
 
-Open **Solo ▾** for a new match. Solo gives you the only reroll. Veteran lets Ember reroll too. In 2 players mode, pass the device at the privacy screens. Use Battle log to review the dice and results of each exchange. Sound is optional.
+The demo starts against **Captain**, the computer commander of Ember. It compares legal orders over two volleys using hypothetical dice and your last three revealed buildings and targets. It locks in before your dice roll and forgets your history on rematch. Open **CPU · Captain ▾** to change opponents. Rookie (formerly Solo) gives you the only reroll. Veteran uses scripted tactics and can reroll. In 2 players mode, pass the device at the privacy screens. Use Battle log to review the dice and results of each exchange. Sound is optional.
 
 ## Two-player tabletop rules
 

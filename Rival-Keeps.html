@@ -62,18 +62,19 @@ button{background:linear-gradient(#fffdf4,#f7e8c6)}
 @media(max-width:980px){.badge{width:1.35em;margin-right:4px}#tactics em{display:block}}
 @media(max-width:580px){#tactics .badge{display:block;margin:auto;width:1.65em}}
 </style>
-<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">Solo ▾</button></div></header>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">CPU · Captain ▾</button></div></header>
 <div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
 <div id="tactics"></div><div class="controls"></div><button id="history" onclick="document.querySelector('#log').showModal()">Battle log</button></main>
 <dialog id="log"><h2>Battle log</h2><div id="ledger"></div><button onclick="this.parentElement.close()">Close</button></dialog>
-<dialog id="modes"><h2>Start a new battle</h2>Choosing a mode resets the current match.
-<button data-mode="solo">Solo · Only you can reroll</button>
+<dialog id="modes"><h2>Choose your opponent</h2>Choosing a mode resets the current match.
+<button data-mode="solo">Rookie · Only you can reroll</button>
 <button data-mode="hard">Veteran · Both sides reroll</button>
+<button data-mode="captain">Captain · Adapts to your moves</button>
 <button data-mode="local">2 players · Pass and play</button>
 <button onclick="this.parentElement.close()">Cancel</button></dialog>
 <dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
-<p>In solo play you command Blue Keep. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
+<p>You command Blue Keep against the computer. Captain studies your last three builds and targets. All computer opponents lock in their orders before you roll. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
 <p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
 <p><b>Rally</b> gives you +1 power if you start a round at least 3 health behind. The preview includes this bonus, even if you use Masons.</p>
@@ -153,6 +154,55 @@ function opponent(a,b,dice,round,hard=false){
  if(order.card==='salvo'||round>=5)order.target='keep'
  if(hard && round<=2 && b.forge<3 && n>=5)order.target='forge'
  return order
+}
+
+
+
+const copyArmy=a=>({...a,spent:[...a.spent]})
+
+// Estimate next-round value in points of keep health.
+function position(a){
+ const reserve=a.spent.reduce((sum,key)=>sum+({salvo:2.3,mend:2.9,vault:1.2})[key],0)
+ return a.hp+.65*a.wall+(a.forge?2.5+.25*a.forge:0)-reserve
+}
+
+function captain(cpu,blue,dice,round,history=[]){
+ // Sample plausible replies. These dice are hypothetical, never the player's roll.
+ const replies=[]
+ for(const roll of [[1,3],[2,5],[3,4],[3,6],[4,5],[5,6]]){
+  const predicted=opponent(blue,cpu,roll,round,true)
+  replies.push(predicted,{...predicted,target:'keep',type:blue.forge?'wall':'forge'})
+  for(const past of history.slice(-3)){
+   replies.push({...predicted,type:past.type,target:past.target})
+  }
+ }
+ let best,top=-Infinity
+ const cards=[null,...Object.keys(tactics).filter(k=>!cpu.spent.includes(k)&&(k!=='mend'||cpu.hp<24))]
+ for(const index of [0,1]){
+  for(const type of ['wall','forge']){
+   for(const target of ['keep','forge']){
+    for(const card of cards){
+     const order={dice,index,type,target,card}
+     let score=0
+     for(const [sample,reply] of replies.entries()){
+      const pair=[copyArmy(cpu),copyArmy(blue)]
+      volley(pair,[order,reply])
+      let result=outcome(pair,round)
+      // Project one more exchange with both captains using standard tactics.
+      if(result===null){
+       const [a,b]=pair
+       const nextDice=[[2,4],[3,6],[3,5],[4,5],[1,3]][sample%5]
+       volley(pair,[opponent(a,b,nextDice,round+1,true),opponent(b,a,nextDice,round+1,true)])
+       result=outcome(pair,round+1)
+      }
+      score+=result===null?position(pair[0])-position(pair[1]):24*result
+     }
+     if(score>top){best=order;top=score}
+    }
+   }
+  }
+ }
+ return best
 }
 
 const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
@@ -269,8 +319,9 @@ function emblem(key,red=false){
 
 
 
+
 const $=s=>document.querySelector(s)
-let pair,round,result,orders,player,busy,used,current,mode='solo',audio
+let pair,round,result,orders,player,busy,used,current,mode='captain',audio,scouting
 const names=['Blue','Ember']
 const wait=ms=>new Promise(done=>setTimeout(done,ms))
 function tone(freq,end,length,volume=.08){
@@ -286,18 +337,19 @@ function tone(freq,end,length,volume=.08){
 function start(){
  $('#ledger').replaceChildren()
  $('#history').hidden=true
+ scouting=[]
  pair=[army(),army()]
  round=1
  result=null
- $('#news').textContent='Bring down the rival keep. Each tactic works once per match.'
+ $('#news').textContent=mode==='local'?'Blue goes first. Lock in secret orders.':'You command Blue. Ember has locked in its move. Choose your dice and fire!'
  next()
 }
 function next(){
  orders=[]
  if(mode!=='local'){
   const dice=[roll(),roll()].sort((a,b)=>a-b)
-  if(mode==='hard' && dice[0]<3)dice[0]=roll()
-  orders[1]=opponent(pair[1],pair[0],dice,round,mode==="hard")
+  if(mode!=='solo' && dice[0]<3)dice[0]=roll()
+  orders[1]=mode==='captain'?captain(pair[1],pair[0],dice,round,scouting):opponent(pair[1],pair[0],dice,round,mode==="hard")
  }
  turn(0)
 }
@@ -378,6 +430,7 @@ async function launch(){
  $('#scene').classList.remove('flying')
  tone(135,32,.45,.24)
  const reports=volley(pair,orders)
+ if(mode==='captain')scouting.push({type:orders[0].type,target:orders[0].target})
  const entry=document.createElement('article')
  const heading=document.createElement('strong')
  heading.textContent='Round '+round
@@ -429,7 +482,7 @@ $('#reset').onclick=()=>$('#modes').showModal()
 $('#modes').onclick=e=>{
  if(e.target.dataset.mode){
   mode=e.target.dataset.mode
-  $('#reset').textContent={solo:'Solo',hard:'Veteran',local:'2 players'}[mode]+' ▾'
+  $('#reset').textContent={captain:'CPU · Captain',solo:'CPU · Rookie',hard:'CPU · Veteran',local:'2 players'}[mode]+' ▾'
   $('#modes').close()
   start()
  }

@@ -1,7 +1,8 @@
+import {captain} from './captain.mjs'
 import {army,roll,bricks,wallGain,rally,opponent,prepare,tactics,volley,outcome} from './rules.mjs'
 import {board,emblem} from './art.mjs'
 const $=s=>document.querySelector(s)
-let pair,round,result,orders,player,busy,used,current,mode='solo',audio
+let pair,round,result,orders,player,busy,used,current,mode='captain',audio,scouting
 const names=['Blue','Ember']
 const wait=ms=>new Promise(done=>setTimeout(done,ms))
 function tone(freq,end,length,volume=.08){
@@ -17,18 +18,19 @@ function tone(freq,end,length,volume=.08){
 function start(){
  $('#ledger').replaceChildren()
  $('#history').hidden=true
+ scouting=[]
  pair=[army(),army()]
  round=1
  result=null
- $('#news').textContent='Bring down the rival keep. Each tactic works once per match.'
+ $('#news').textContent=mode==='local'?'Blue goes first. Lock in secret orders.':'You command Blue. Ember has locked in its move. Choose your dice and fire!'
  next()
 }
 function next(){
  orders=[]
  if(mode!=='local'){
   const dice=[roll(),roll()].sort((a,b)=>a-b)
-  if(mode==='hard' && dice[0]<3)dice[0]=roll()
-  orders[1]=opponent(pair[1],pair[0],dice,round,mode==="hard")
+  if(mode!=='solo' && dice[0]<3)dice[0]=roll()
+  orders[1]=mode==='captain'?captain(pair[1],pair[0],dice,round,scouting):opponent(pair[1],pair[0],dice,round,mode==="hard")
  }
  turn(0)
 }
@@ -109,6 +111,7 @@ async function launch(){
  $('#scene').classList.remove('flying')
  tone(135,32,.45,.24)
  const reports=volley(pair,orders)
+ if(mode==='captain')scouting.push({type:orders[0].type,target:orders[0].target})
  const entry=document.createElement('article')
  const heading=document.createElement('strong')
  heading.textContent='Round '+round
@@ -160,7 +163,7 @@ $('#reset').onclick=()=>$('#modes').showModal()
 $('#modes').onclick=e=>{
  if(e.target.dataset.mode){
   mode=e.target.dataset.mode
-  $('#reset').textContent={solo:'Solo',hard:'Veteran',local:'2 players'}[mode]+' ▾'
+  $('#reset').textContent={captain:'CPU · Captain',solo:'CPU · Rookie',hard:'CPU · Veteran',local:'2 players'}[mode]+' ▾'
   $('#modes').close()
   start()
  }
