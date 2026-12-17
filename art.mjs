@@ -9,6 +9,12 @@ function tower(x,y,s,c){
  <path fill="#29333c" d="M-8-31v-14q6-14 12 0v14Z"/>
  <path stroke="#b48765" stroke-width="4" d="M-23-54h8m24 34h10m-39 7h7"/></g>`
 }
+function smoke(hp){
+ if(hp>12)return ''
+ const count=hp===0?10:hp<=6?6:3
+ return repeat(count,k=>`<circle cx="${120+Math.sin(k)*12+k*4}" cy="${205-k*19}" r="${10+k*2}" fill="#3c3437" opacity="${.66-k*.05}"/>`)+
+ '<path fill="#fa7427" d="M99 226q-8-15 10-44l5 20 12-30q22 45 6 54Z"/><path fill="#ffdd56" d="M109 226l10-24 6 24Z"/>'
+}
 function side(a,i){
  let c=i?'#e84e35':'#2875df'
  return `<g transform="${i?'translate(1200) scale(-1 1)':''}">
@@ -32,7 +38,7 @@ function side(a,i){
  <path fill="#bd733b" d="M-59-17H57V0H-59ZM-33-17L0-77l34 60H18L0-50l-17 33Z"/>
  <g class="arm"><path fill="#f0ad54" d="M-63-110L45-36l-8 10-110-73Z"/><circle cx="-67" cy="-119" r="17" fill="#535568"/><path fill="#aa6035" d="M-93-115h51q-22 42-51 0Z"/></g>
  ${[-38,36].map(x=>`<circle cx="${x}" r="19" fill="#94512e"/><circle cx="${x}" r="9" fill="#f4c16d"/>`).join('')}
- <circle cy="-63" r="8" fill="#ffd782"/></g></g></g>`
+ <circle cy="-63" r="8" fill="#ffd782"/></g></g>${smoke(a.hp)}</g>`
 }
 export function board(pair){
  return `<svg viewBox="0 0 1200 400" xmlns="http://www.w3.org/2000/svg">
