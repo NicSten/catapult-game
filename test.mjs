@@ -1,30 +1,40 @@
-import {army,build,hit,outcome,plan} from './rules.mjs'
+import {army,volley,opponent,outcome} from './rules.mjs'
 import assert from 'node:assert/strict'
-let a=army(),b=army()
-build(a,'forge',2);build(b,'wall',4);build(b,'forge',3)
-assert.deepEqual(hit(a,b,5,'forge'),{shield:3,broken:2,damage:2})
-assert.equal(b.hp,22)
+const order=(card,target='keep')=>({dice:[3,5],index:0,type:'forge',card,target})
+let pair=[army(),army()]
+pair[1].wall=4
+const hits=volley(pair,[order('vault','forge'),order('salvo','forge')])
+assert.deepEqual(hits.map(h=>h.damage),[5,8])
+assert.equal(pair[1].wall,4)
+assert.throws(()=>volley(pair,[order('vault'),order()]))
+volley(pair,[order('mend'),order()])
+assert.equal(pair[0].hp,13)
+assert.equal(outcome([army(),army()],10),0)
+assert.equal(outcome([{hp:0},army()],1),-1)
+
 let seed=47
-const die=()=>1+((seed=Math.imul(1664525,seed)+1013904223>>>0)%6)
-for(let strategy of ['wall','forge','bot']){
- let wins=0,rounds=0,limit=0
+const die=()=>1+Math.floor((seed=Math.imul(1664525,seed)+1013904223>>>0)*6/2**32)
+for(let strategy of ['default','raid','adaptive']){
+ let wins=0,rounds=0,draws=0
  for(let i=0;i<5000;i++){
- let pair=[army(),army()]
- for(let r=1;;r++){
- let shots=[],before=pair.map(a=>({...a}))
- for(let j of [0,1]){
- let d=[die(),die()].sort((x,y)=>x-y)
- if(d[0]<3)d[0]=die()
- let a=pair[j],b=pair[1-j]
- let p=plan(a,{...b,forge:before[1-j].forge,wall:before[1-j].wall},d)
- if(!j && strategy!='bot')p={type:strategy,index:+(d[0]>d[1]),target:'keep'}
- build(a,p.type,d[p.index])
- shots.push([{...a},b,d[1-p.index],p.target])
+  let pair=[army(),army()]
+  for(let r=1;;r++){
+   let orders=pair.map((a,j)=>{
+    const dice=[die(),die()].sort((x,y)=>x-y)
+    if((!j||strategy==='adaptive')&&dice[0]<3)dice[0]=die()
+    const p=opponent(a,pair[1-j],dice,r)
+    if(!j && strategy!=='adaptive'){
+     p.index=+(dice[0]>dice[1])
+     p.type=a.forge?'wall':'forge'
+     p.target=strategy==='raid'?'forge':'keep'
+     if(strategy==='default')p.card=null
+    }
+    return p
+   })
+   volley(pair,orders)
+   let result=outcome(pair,r)
+   if(result!==null){wins+=(result+1)/2;rounds+=r;draws+=result===0;break}
+  }
  }
- shots.forEach(args=>hit(...args))
- let result=outcome(pair,r)
- if(result!==null){wins+=(result+1)/2;rounds+=r;limit+=r===10;break}
- }
- }
- console.log(strategy,wins/50,rounds/5000,limit/50)
+ console.log(strategy,{score:wins/50,rounds:rounds/5000,draws:draws/50})
 }

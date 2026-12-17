@@ -1,4 +1,4 @@
-export function army(){return {hp:24,wall:0,forge:0}}
+export function army(){return {hp:24,wall:0,forge:0,spent:[]}}
 export const roll=()=>1+Math.floor(Math.random()*6)
 export const bricks=d=>Math.ceil(d/2)
 export function build(a,type,d){
@@ -27,4 +27,43 @@ export function plan(a,b,dice){
  if(type==='wall' && bricks(dice[hi])-bricks(dice[lo])===dice[hi]-dice[lo] && a.hp<=6 && dice[hi]<b.hp+b.wall)hi=lo
  let n=dice[hi]+(a.forge||type==='forge'?2:0)-b.wall
  return {type,index:1-hi,target:b.forge && b.forge<=n && n<b.hp && b.hp>6?'forge':'keep'}
+}
+
+// Each captain may spend one of these orders per volley, once each per match.
+export const tactics={
+ salvo:['Barrage','+3 power'],
+ vault:['High arc','Bypass walls'],
+ mend:['Masons','Restore 4 HP']
+}
+export function prepare(a,order){
+ const {type,dice,index,card}=order
+ if(card){
+  if(!Object.hasOwn(tactics,card)||a.spent.includes(card))throw Error('Unavailable tactic')
+  a.spent.push(card)
+  if(card==='mend')a.hp=Math.min(24,a.hp+4)
+ }
+ build(a,type,dice[index])
+ return power(a,dice[1-index])+(card==='salvo'?3:0)
+}
+export function volley(pair,orders){
+ // Capture both powers before either forge can be destroyed.
+ const strengths=orders.map((order,i)=>prepare(pair[i],order))
+ return orders.map(({target,card},i)=>{
+  const defender=pair[1-i]
+  const wall=defender.wall
+  if(card==='vault')defender.wall=0
+  const report=hit({forge:0},defender,strengths[i],target)
+  if(card==='vault')defender.wall=wall
+  return report
+ })
+}
+export function opponent(a,b,dice,round){
+ const order={...plan(a,b,dice),dice,card:null}
+ const ready=k=>!a.spent.includes(k)
+ const n=prepare({...a},order)
+ if(ready('vault') && (b.wall>=3 || (round>=4 && b.forge)))order.card='vault'
+ else if(ready('salvo') && (round>=3 || b.hp<=n+3))order.card='salvo'
+ else if(ready('mend') && a.hp<=20)order.card='mend'
+ if(order.card==='salvo'||round>=5)order.target='keep'
+ return order
 }
