@@ -1,0 +1,202 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rival Keeps</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf1da;color:#202941;font: bold 16px system-ui}main{margin:auto;width:min(1200px,96%);padding:18px 0}
+header,.line,.stats,.controls,.dice{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:1000 clamp(22px,3vw,38px) Georgia;margin:0;letter-spacing:-1px}h1 span{color:#d67c17}
+button{font:inherit;cursor:pointer;background:#fff9eb;border:2px solid #283044;color:inherit;border-radius:11px;padding:10px 16px;box-shadow:0 3px #283044}
+button:hover:enabled{filter:brightness(1.07);transform:translateY(-2px)}button:active:enabled{transform:translateY(2px)}button:disabled{opacity:.55;cursor:default}
+#game{border:4px solid #222c43;border-radius:21px;overflow:hidden;margin-top:18px;background:#222c43;box-shadow:0 6px #cbb893}
+.stats{color:#fff9e4;padding:12px 2.5% 15px;text-align:center;font-size:18px}
+.team{width:39%;text-align:left}.team:last-child{text-align:right}
+.bar{height:12px;background:#12182b;border-radius:4px;margin:7px 0;overflow:hidden}.bar div{background:#5ab1ff;height:100%}.team:last-child .bar div{background:#ff7359;margin-left:auto}
+small,label{display:block;font-size:13px;letter-spacing:1px;font-weight:800}small{color:#c6cede}.round{color:#ffcf58;font-size:28px}
+#scene{position:relative}svg{display:block;width:100%}
+#news{padding:11px;text-align:center;color:#fff0c7}
+.controls{align-items:stretch;margin-top:24px;gap:18px}
+section{flex:1}label{margin-bottom:10px}
+section button{width:100%;margin-bottom:10px;text-align:left;white-space:nowrap}
+.selected{background:#d7edff;border-color:#2166ab;box-shadow:0 3px #2166ab;color:#144e8d}
+.dice button{padding:7px;text-align:center;flex:1}
+.face{width:50px;height:50px;margin:4px auto;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;background:#fffdf4;border:2px solid;border-radius:10px;padding:4px;box-shadow:0 3px #b6a484}
+i{width:9px;height:9px;border-radius:50%;background:#252e43}
+#reroll{text-align:center;font-size:14px;padding:6px}
+#fire{background:#ffbc34;color:#25253a;text-align:center;font-size:22px;height:105px}
+#fire span{display:block;font-size:15px;margin-top:5px}
+dialog{background:#fff9e9;color:inherit;border-radius:18px;max-width:min(490px,93%);line-height:1.5}
+dialog::backdrop{background:#152238aa}
+.flying .arm{transform-origin:0 -63px;animation:swing .8s}
+@keyframes swing{30%,75%{transform:rotate(93deg)}}
+.ball{position:absolute;top:44%;left:29%;width:3%;aspect-ratio:1;border-radius:100%;background:#474961;border:3px solid #242738;animation:flight .75s ease-in forwards}
+.ball.enemy{animation-name:returnShot}
+@keyframes flight{50%{top:2%}100%{left:84%;top:60%}}
+@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:13%;top:60%}}
+@media(max-width:900px){.controls{display:grid;grid-template-columns:1fr 1fr}.stats{font-size:14px}small{font-size:10px}}
+@media(max-width:550px){header button,section button{font-size:13px;padding:9px 5px}header,.line,.dice{gap:5px}.stats{font-size:12px;gap:5px}.round{font-size:18px}small{letter-spacing:0}.controls{gap:9px}label,#news{font-size:12px}#fire{font-size:17px;height:94px}.team{width:41%}h1 span{display:none}}
+</style>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button onclick="rules.showModal()">How to play</button><button id="reset">New game</button></div></header>
+<div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
+<div class="controls"></div></main>
+<dialog id="rules"><h2>Bring down Ember Keep</h2>
+<p>You command Blue Keep. Reduce your rival to zero or lead on health after round 10. Equal health at the finish is a draw.</p>
+<p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
+<p>Walls absorb damage first, up to 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
+<button onclick="rules.close()">Back to battle</button></dialog>
+<script type="module">function army(){return {hp:24,wall:0,forge:0}}
+const roll=()=>1+Math.floor(Math.random()*6)
+const bricks=d=>Math.ceil(d/2)
+function build(a,type,d){
+ if(type==='wall') a.wall=Math.min(6,a.wall+bricks(d)+1)
+ else a.forge=Math.min(5,a.forge+bricks(d))
+}
+function power(a,d){return d+(a.forge?2:0)}
+function hit(a,b,d,target){
+ let n=power(a,d), shield=Math.min(n,b.wall)
+ b.wall-=shield
+ n-=shield
+ let broken=target==='forge'?Math.min(n,b.forge):0
+ b.forge-=broken
+ b.hp=Math.max(0,b.hp-n+broken)
+ return {shield,broken,damage:n-broken}
+}
+function outcome(pair,round){
+ let [a,b]=pair
+ if(round<10 && a.hp && b.hp)return null
+ return Math.sign(a.hp-b.hp)
+}
+function plan(a,b,dice){
+ let hi=+(dice[1]>dice[0]),lo=1-hi
+ let type=!a.forge && a.hp>5?'forge':'wall'
+ if(dice[hi]>=b.hp+b.wall && a.forge)type='wall'
+ if(type==='wall' && bricks(dice[hi])-bricks(dice[lo])===dice[hi]-dice[lo] && a.hp<=6 && dice[hi]<b.hp+b.wall)hi=lo
+ let n=dice[hi]+(a.forge||type==='forge'?2:0)-b.wall
+ return {type,index:1-hi,target:b.forge && b.forge<=n && n<b.hp && b.hp>6?'forge':'keep'}
+}
+
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('')
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path stroke="#493d39" stroke-width="8" d="M0 0v-40"/><path fill="#185753" d="M0-104l-22 45h8l-16 27h11l-18 23 37-6 37 6-18-23h11L14-59h8Z"/><path fill="#328268" d="M0-104l-22 45h8l-16 27h11l-18 23 37-6Z"/></g>`
+function tower(x,y,s,c){
+ return `<g transform="translate(${x} ${y}) scale(${s})">
+ <path fill="#fae6ae" d="M-28 0v-82h56V0Z"/><path stroke="none" fill="#c59c72" d="M9 0v-82h19V0ZM-27-70h54v11h-54Z"/>
+ <path fill="#fff1c5" d="M-34-70v-25h14v10h13v-10H7v10h13v-10h14v25Z"/>
+ <path fill="${c}" d="M-36-98L0-156l36 58Z"/><path fill="#fff" opacity=".28" stroke="none" d="M-30-100L0-151l-10 51Z"/>
+ <path d="M0-155v-34"/><path fill="${c}" d="M1-188l43 6-11 8 11 10-43-5Z"/>
+ <path fill="#29333c" d="M-8-31v-14q6-14 12 0v14Z"/>
+ <path stroke="#b48765" stroke-width="4" d="M-23-54h8m24 34h10m-39 7h7"/></g>`
+}
+function side(a,i){
+ let c=i?'#e84e35':'#2875df'
+ return `<g transform="${i?'translate(1200) scale(-1 1)':''}">
+ ${tree(20,285,1.65)}${tree(68,290,1.15)}${tree(324,272,.88)}${tree(356,267,.58)}
+ <path fill="#83634c" stroke="#493e39" stroke-width="4" d="M-5 258L489 305l22 37-26 24 45 65H-5Z"/>
+ <path fill="#574840" d="M350 340l88 3 15 44 7-45 42 2-24 23 43 60H360Z"/>
+ <path fill="#82b944" stroke="#344632" stroke-width="5" d="M-5 244Q180 222 391 273L492 294l18 38-43 14-166-8-71 36-235 29Z"/>
+ <path fill="#c9dc5c" d="M0 246Q180 226 389 276L490 296l9 22-77 7-142-13-75 32L0 360Z"/>
+ ${repeat(30,k=>`<path d="M${k*73%436} ${295+k*41%41}l-5-7 8 4 4-6" fill="#77a33c"/>`)}
+ <ellipse cx="183" cy="282" rx="145" ry="22" fill="#456939" opacity=".55"/>
+ <g stroke="#342c32" stroke-width="4" stroke-linejoin="round">
+ ${tower(181,259,1.15,c)}
+ <path fill="#e4bc86" d="M93 279v-79h182v79Z"/>
+ ${tower(105,281,.78,c)}${tower(255,281,.78,c)}
+ <path fill="#754738" d="M152 284v-41a26 26 0 0 1 52 0v41Z"/><path d="M165 224v58m13-64v64m13-58v58"/>
+ <path fill="${c}" d="M161 175h34v26l-17 10-17-10Z"/><path fill="white" stroke="none" d="M178 180l8 11-8 11-8-11Z"/>
+ ${repeat(a.wall,k=>`<rect x="${285+k%2*29}" y="${282-20*Math.floor(k/2)}" width="29" height="20" rx="3" fill="#ddd1b3"/>`)}
+ ${a.forge?`<path fill="#bd7440" d="M38 299v-53h68v53Z"/><path fill="${c}" d="M27 249l45-37 45 37Z"/><path fill="#ffad22" d="M56 299v-22a15 15 0 0 1 30 0v22Z"/>`:''}
+ <g transform="translate(412 300)" class="engine">
+ <ellipse cy="13" rx="68" ry="10" stroke="none" fill="#668c34"/>
+ <path fill="#bd733b" d="M-59-17H57V0H-59ZM-33-17L0-77l34 60H18L0-50l-17 33Z"/>
+ <g class="arm"><path fill="#f0ad54" d="M-63-110L45-36l-8 10-110-73Z"/><circle cx="-67" cy="-119" r="17" fill="#535568"/><path fill="#aa6035" d="M-93-115h51q-22 42-51 0Z"/></g>
+ ${[-38,36].map(x=>`<circle cx="${x}" r="19" fill="#94512e"/><circle cx="${x}" r="9" fill="#f4c16d"/>`).join('')}
+ <circle cy="-63" r="8" fill="#ffd782"/></g></g></g>`
+}
+function board(pair){
+ return `<svg viewBox="0 0 1200 400" xmlns="http://www.w3.org/2000/svg">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#78cdda"/><stop offset=".65" stop-color="#fff2bf"/></linearGradient></defs>
+ <rect width="1200" height="400" fill="url(#sky)"/><circle cx="600" cy="124" r="66" fill="#fff7c5"/>
+ ${[55,358,756,1030].map((x,i)=>`<path fill="#fffae1" transform="translate(${x} ${40+i%2*41})" d="M-80 0q0-17 33-14 22-52 60-17 42-6 44 19 29-5 32 12Z"/>`).join('')}
+ <path fill="#7cb3ae" d="M0 250L303 67l126 105 64-54 126 111L819 47l165 153 216-90v240H0Z"/>
+ <path fill="#fff8dc" d="M240 105l63-38 58 48-51-20-8 18-17-18ZM755 105l64-58 74 69-61-32-11 24-19-21Z"/>
+ <path fill="#488e7b" d="M0 245L339 137l267 115 263-126 331 151v123H0Z"/>
+ <path fill="#87be64" d="M0 208Q311 159 620 260Q952 142 1200 222v178H0Z"/>
+ <path fill="#53bbbf" d="M565 251h70l-50 23 109 29-91 37 170 60H420l132-67 79-24-87-33Z"/>
+ <path stroke="#d4f4cd" stroke-width="5" d="M567 365h49m-104 25h66m23-66h24m-43-41h19"/>
+ ${repeat(9,k=>tree(360+k*24,266+k%3*5,.38+k%4*.08)+tree(840-k*24,266+k%3*5,.38+k%4*.08))}
+ ${pair.map(side).join('')}</svg>`
+}
+
+
+
+const $=s=>document.querySelector(s)
+let pair,dice,index,type,target,used,round,result,busy,enemy,move
+function start(){
+ pair=[army(),army()]
+ round=1
+ result=null
+ next()
+ $('#news').textContent='Choose a build die. The other die powers your catapult.'
+}
+function next(){
+ dice=[roll(),roll()]
+ index=+(dice[1]<dice[0])
+ used=false
+ type=pair[0].forge?'wall':'forge'
+ target='keep'
+ enemy=[roll(),roll()].sort((a,b)=>a-b)
+ if(enemy[0]<3)enemy[0]=roll()
+ move=plan(pair[1],pair[0],enemy)
+ draw()
+}
+function face(n){
+ return '<div class="face">'+['','5','19','159','1379','13579','134679'][n].split('').map(k=>'<i style="grid-area:'+Math.ceil(k/3)+'/'+((k-1)%3+1)+'"></i>').join('')+'</div>'
+}
+function draw(){
+ $('#scene').innerHTML=board(pair)
+ let teams=pair.map((a,i)=>`<div class="team"><div class="line"><b>${i?'Ember · CPU':'Blue · You'}</b><b>${a.hp} / 24</b></div><div class="bar"><div style="width:${100*a.hp/24}%"></div></div><small>Wall ${a.wall}/6　 Forge ${a.forge}/5</small></div>`)
+ $('.stats').innerHTML=teams.join(`<div><small>ROUND</small><div class="round">${round}/10</div></div>`)
+ let a=pair[0],n=bricks(dice[index]),preview={...a}
+ build(preview,type,dice[index])
+ const btn=(id,name,on)=>`<button id="${id}" aria-pressed="${on}" class="${on?'selected':''}">${name}</button>`
+ $('.controls').innerHTML=result!==null?`<h2>${['Ember wins','Draw','Blue wins!'][result+1]}</h2><button id="again">Play again</button>`:
+ `<section><label>1　PICK BUILD DIE</label><div class="dice">${dice.map((d,i)=>btn('d'+i,face(d)+(i===index?'Build':'Fire'),index===i).replace('aria-pressed','aria-label="Die '+d+'" aria-pressed')).join('')}</div><button id="reroll" ${used?'disabled':''}>${used?'Reroll used':'↻ Reroll selected die'}</button></section>
+ <section><label>2　BUILD</label>${btn('wall','▦　Wall +'+Math.min(6-a.wall,n+1),type==='wall')}${btn('forge','⚒　Forge +'+Math.min(5-a.forge,n),type==='forge')}</section>
+ <section><label>3　AIM</label>${btn('keep','♜　Enemy keep',target==='keep')}${btn('raid','⚒　Enemy forge',target==='forge')}</section>
+ <section><label>4　LAUNCH</label><button id="fire">Fire!　➜<span>${power(preview,dice[1-index])} power${preview.forge?' (+2 included)':''}</span></button></section>`
+}
+$('.controls').onclick=e=>{
+ let id=e.target.closest('button')?.id
+ if(busy||!id)return
+ if(id==='again')return start()
+ if(id==='fire')return launch()
+ if(id==='reroll'&&!used){dice[index]=roll();used=true}
+ if(id==='d0'||id==='d1')index=+id[1]
+ if(id==='wall'||id==='forge')type=id
+ if(id==='raid'||id==='keep')target=id==='raid'?'forge':'keep'
+ draw()
+}
+async function launch(){
+ busy=true
+ let [a,b]=pair
+ build(a,type,dice[index])
+ build(b,move.type,enemy[move.index])
+ draw()
+ document.querySelectorAll('main button').forEach(x=>x.disabled=true)
+ $('#news').textContent='Ember builds a '+move.type+' and aims at your '+move.target+'!'
+ $('#scene').classList.add('flying')
+ await new Promise(r=>setTimeout(r,210))
+ $('#scene').insertAdjacentHTML('beforeend','<div class="ball"></div><div class="ball enemy"></div>')
+ await new Promise(r=>setTimeout(r,750))
+ $('#scene').classList.remove('flying')
+ let out=hit({...a},b,dice[1-index],target)
+ // Preserve the rival's pre-impact forge for simultaneous shots.
+ let back=hit({...b,forge:b.forge+out.broken},a,enemy[1-move.index],move.target)
+ const report=h=>[h.damage+' keep',h.shield&&h.shield+' blocked',h.broken&&h.broken+' forge'].filter(Boolean).join(', ')
+ $('#news').textContent='You hit for '+report(out)+'　•　Ember hit for '+report(back)
+ result=outcome(pair,round)
+ if(result===null){round++;next()}else draw()
+ busy=false
+ document.querySelectorAll('header button').forEach(x=>x.disabled=false)
+}
+$('#reset').onclick=start
+start()
+</script></html>
