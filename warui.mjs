@@ -34,7 +34,7 @@ function load(){
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
 function newWar(m){
- undo=[]
+ undo=[];busy=false;hurry=true
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
@@ -445,14 +445,16 @@ $('#endturn').onclick=()=>{
 let hurry=false
 const pause=ms=>wait(hurry?0:ms)
 async function cpuTurn(){
+ const game=s
  busy=true;hurry=false;render()
  toast('The '+LEVELS[mode].name+' is moving… tap the map to hurry them')
  await pause(500)
  for(let i=0;i<120&&s.winner===null;i++){
+  if(s!==game)return
   const a=nextAction(s,mode)
   if(!a)break
   const big=a.kind==='fire'||(a.kind==='move'&&W.unitsAt(s,a.to[0],a.to[1]).some(u=>u.owner!==s.player))
-  if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280)}
+  if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280);if(s!==game)return}
   const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
   const res=apply(s,a)
   if(battleInfo&&res.battle){render();await showBattle(res.battle,battleInfo.att,battleInfo.def,battleInfo.bonus,a.to);continue}
@@ -462,6 +464,7 @@ async function cpuTurn(){
   if(a.kind!=='move'||res.battle||lastLog().includes('takes'))toast(lastLog(),2200)
   await pause(big?650:a.kind==='buy'?120:220)
  }
+ if(s!==game)return
  if(s.winner===null)W.endTurn(s)
  sel=null;lastShot=null;busy=false
  save();render()

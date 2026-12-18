@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: fix for starting a new war mid-turn
+
+- Starting a new war while the computer was still moving let the old turn carry on into the new war, moving Ember's pieces there. The old turn now stops as soon as a new war begins.
+
 ## 2026-12-18: fire pots
 
 - Catapults can now throw a fire pot instead of a stone, picked in the aiming window. A fire pot costs 3 gold and leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields for good. Stones stay free and are still the way to break walls.
