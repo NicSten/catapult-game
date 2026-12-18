@@ -148,13 +148,13 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18h',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18i',NEWSKEY='rival-keeps-seen'
 const NEWS=[
+ 'A new map, the Greywater: a river splits the land, crossed only at fords and bridge towns. Pick it under New war.',
  'Veterans: footmen and knights who win an attack earn a gold star and +1 on defence.',
  "Ember's general now speaks up now and then after its turn, when a town falls or its stones land.",
  'Each war now ends with a replay: a small map that shows who held what, round by round.',
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
- 'A firing range under New war, to practise your aim without touching your war.',
 ]
 function whatsNew(){
  if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return
@@ -267,7 +267,7 @@ function drawBoard(){
  for(const h of hexes){
   const c=A.corners(h.q,h.r)
   const own=h.owner!=null?`<polygon points="${A.pts(A.corners(h.q,h.r,3))}" fill="none" stroke="${A.FACTION[h.owner]}" stroke-width="${h.town?4:2.5}" opacity="${h.town?.85:.5}"/>`:''
-  body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" tabindex="0" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
+  body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" tabindex="0" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2',river:'#9dbcc4',ford:'#c4cfae'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
  }
  let units=''
  for(const h of hexes){
@@ -308,7 +308,7 @@ function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name+(TEMPERS[s.temper?.[1]]?.mix?' ('+TEMPERS[s.temper[1]].name.replace(/^a /,'')+')':''):'Blue · You'
- const where=camp?(camp.id==='march'?'March ':'War ')+(camp.chapter+1)+' of '+chaptersOf(camp.id).length+': '+chaptersOf(camp.id)[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
+ const where=camp?(camp.id==='march'?'March ':'War ')+(camp.chapter+1)+' of '+chaptersOf(camp.id).length+': '+chaptersOf(camp.id)[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':s.map==='river'?'The Greywater':'Old Frontier'
  $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp&&!s.daily?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>${voice&&!p?`<p class="voice"><b>The ${LEVELS[mode].name}:</b> “${voice}”</p>`:''}`
@@ -580,7 +580,7 @@ $('#loose').onclick=async()=>{
  throws[u.id]={angle,power,length:shot.length}
  const frames=reduced()?1:36
  for(let i=1;i<=frames;i++){drawAim({length:shot.length,angle,t:i/frames,ammo});await new Promise(r=>requestAnimationFrame(r))}
- sound(shot.effect==='off'||W.hexAt(s,...shot.land)?.terrain==='lake'?'splash':ammo==='fire'?'fire':'thud')
+ sound(shot.effect==='off'||(W.hexAt(s,...shot.land)&&W.isWater(W.hexAt(s,...shot.land)))?'splash':ammo==='fire'?'fire':'thud')
  await wait(350)
  $('#aim').close()
  aiming=null;lastShot={...shot,fresh:true}
@@ -859,7 +859,7 @@ function victory(){
  const wild=s.map==='wild'&&s.mapSeed!=null,again=!camp&&mode
  $('#passalt').hidden=!again
  $('#passalt').textContent=s.daily?"Try today's war again":wild?'Same map again':'Rematch'
- if(!s.daily&&!wild)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='classic';newWar(again)}
+ if(!s.daily&&!wild)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value=s.map==='river'?'river':'classic';newWar(again)}
  else if(s.daily)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';newWar('daily')}
  else $('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='wild';sharedSeed=s.mapSeed;newWar(again)}
  noteResult(w)

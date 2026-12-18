@@ -65,7 +65,7 @@ function shotValue(s,u,[q,r]){
 
 function fireValue(s,u,[q,r]){
  const p=s.player,h=W.hexAt(s,q,r),here=W.unitsAt(s,q,r)
- if(s.gold[p]<W.FIRE_COST||h.terrain==='lake'||!here.length||here[0].owner===p)return 0
+ if(s.gold[p]<W.FIRE_COST||W.isWater(h)||!here.length||here[0].owner===p)return 0
  let v=here.reduce((n,x)=>n+W.UNITS[x.type].cost,0)*W.BURN_CHANCE+(h.terrain==='forest'?2:0)-W.FIRE_COST*.6
  const from=[u.q,u.r],d=W.euclid(from,[q,r])
  for(const off of [-.8,.8]){

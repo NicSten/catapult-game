@@ -161,6 +161,18 @@ console.log('War rules passed')
  console.log('Rams passed')
 }
 
+// The Greywater: the river cuts the board in two except at its fords and bridge towns.
+{
+ const s=W.newGame(5,13,'river')
+ const reach=ok=>{const seen=new Set(['-5,5']),q=[[-5,5]];while(q.length){const [a,b]=q.shift();for(const [c,d] of W.neighbors(a,b)){const k=c+','+d,h=s.hexes[k];if(h&&ok(h)&&!seen.has(k)){seen.add(k);q.push([c,d])}}};return seen}
+ const pass=h=>W.TERRAIN[h.terrain].pass
+ assert.equal(reach(pass).size,Object.values(s.hexes).filter(pass).length,'every land hex can be reached')
+ assert.ok(!reach(h=>pass(h)&&!W.onRiver(h.q,h.r)).has('5,-5'),'without the crossings the river cuts the board')
+ assert.equal(Object.values(s.hexes).filter(h=>h.terrain==='ford').length,4)
+ for(const h of Object.values(s.hexes))assert.equal(h.terrain,s.hexes[(-h.q)+','+(-h.r)].terrain,'mirrored')
+ console.log('Greywater passed')
+}
+
 // Veterans: footmen and knights who win an attack get +1 on defence rolls, and fall after fresh troops of their kind.
 {
  const three=()=>3

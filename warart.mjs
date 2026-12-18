@@ -11,7 +11,7 @@ export function corners(q,r,inset=0){
  return Array.from({length:6},(_,i)=>{const a=Math.PI/180*(60*i-30);return [x+R*Math.cos(a),y+R*Math.sin(a)]})
 }
 export const pts=c=>c.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')
-const WASH={plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}
+const WASH={plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2',river:'#9dbcc4',ford:'#c4cfae'}
 
 export function defs(){
  return `<defs>
@@ -41,6 +41,9 @@ export function terrainArt(h){
  if(h.terrain==='hills')return at('hill',-8,-4,24,10)+at('hill',9,6,22,9)+at('hill',-6,13,16,7)
  if(h.terrain==='mountain')return at('peak',-5,0,34,24)+at('peak',11,10,22,16)
  if(h.terrain==='lake')return at('wave',-6,-8,18,5)+at('wave',6,2,18,5)+at('wave',-4,12,14,5)
+ // The river runs gently downhill from left to right across the map, so its ripples lean the same way.
+ if(h.terrain==='river')return `<g transform="rotate(23 ${x} ${y})" opacity=".9">`+at('wave',-10,-9,20,5)+at('wave',8,-1,20,5)+at('wave',-6,8,20,5)+at('wave',10,14,14,5)+'</g>'
+ if(h.terrain==='ford')return `<g opacity=".85"><g transform="rotate(23 ${x} ${y})">`+at('wave',-12,-12,14,4)+at('wave',12,12,14,4)+`</g>`+[[-7,-2],[0,3],[7,-1],[-2,-7],[4,8]].map(([a,b])=>`<ellipse cx="${x+a}" cy="${y+b}" rx="3.2" ry="2.2" fill="#b7a98f" stroke="${INK}" stroke-width=".7"/>`).join('')+'</g>'
  return seeded(h.q,h.r,9)>.6?`<path d="M${x-12} ${y+12}l3-4l2 4M${x+8} ${y-14}l2-4l2 4" stroke="${INK}" stroke-width=".7" fill="none" opacity=".45"/>`:''
 }
 

@@ -15,8 +15,16 @@ export const TERRAIN={
  forest:{name:'Forest',defense:1,stop:true,pass:true},
  hills:{name:'Hills',defense:1,stop:true,pass:true},
  mountain:{name:'Mountains',defense:0,stop:true,pass:false},
- lake:{name:'Lake',defense:0,stop:true,pass:false}
+ lake:{name:'Lake',defense:0,stop:true,pass:false},
+ river:{name:'River',defense:0,stop:true,pass:false},
+ ford:{name:'Ford',defense:0,stop:true,pass:true}
 }
+export const isWater=h=>h.terrain==='lake'||h.terrain==='river'
+// The Greywater map: a river along the middle of the board, three hexes wide in the hex grid's
+// q-r direction so no march can skip it. It is crossed at two fords on each flank and through the
+// three towns in the middle (Westwatch, Crown Crossing, Eastwatch), which stand on bridges.
+const FORDS=new Set(['-2,-1','-1,-2','2,1','1,2'])
+export const onRiver=(q,r)=>Math.abs(q-r)<=1
 export const SIDES=['Blue','Ember']
 export const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]
 
@@ -83,6 +91,8 @@ export function newGame(seed=Date.now(),emberGold=13,map='classic'){
  for(const [q,r,a,b,value] of TOWNS)both(q,r,(h,side)=>{h.terrain='plain';h.town={name:side?b:a,value}})
  hexes['0,0'].town={name:'Crown Crossing',value:4}
  hexes['0,0'].terrain='plain'
+ // On the Greywater the Old Frontier's lakes are drained, so the river is the only water.
+ if(map==='river')for(const h of Object.values(hexes)){if(h.terrain==='lake')h.terrain='plain';if(onRiver(h.q,h.r)&&!h.town)h.terrain=FORDS.has(key(h.q,h.r))?'ford':'river'}
  CAPITALS.forEach(([q,r],side)=>{
   Object.assign(hexes[key(q,r)],{terrain:'plain',town:{name:SIDES[side]+' Keep',value:6,capital:side},owner:side,walls:3})
  })
@@ -384,7 +394,7 @@ export function fire(s,id,to,angle,power,ammo='stone'){
  const h=hexAt(s,lq,lr),here=unitsAt(s,lq,lr)
  const place=h.town?h.town.name:TERRAIN[h.terrain].name.toLowerCase()
  if(ammo==='fire'){
-  if(h.terrain==='lake'){log(s,SIDES[s.player]+' fire pot sinks in the '+place)}
+  if(isWater(h)){log(s,SIDES[s.player]+' fire pot sinks in the '+place)}
   else{
    const burned=here.filter(()=>random(s)<BURN_CHANCE)
    s.units=s.units.filter(x=>!burned.includes(x))
