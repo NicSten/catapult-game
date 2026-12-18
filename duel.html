@@ -1,0 +1,89 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rival Keeps</title>
+<!--app--><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#222c43"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rival Keeps"><!--/app-->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf1da;color:#202941;font: bold 16px system-ui}main{margin:auto;width:min(1200px,96%);padding:18px 0}
+header,.line,.stats,.controls,.dice{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:1000 clamp(22px,3vw,38px) Georgia;margin:0;letter-spacing:-1px}h1 span{color:#d67c17}
+button{font:inherit;cursor:pointer;background:#fff9eb;border:2px solid #283044;color:inherit;border-radius:11px;padding:10px 16px;box-shadow:0 3px #283044}
+button:hover:enabled{filter:brightness(1.07);transform:translateY(-2px)}button:active:enabled{transform:translateY(2px)}button:disabled{opacity:.55;cursor:default}
+#game{border:4px solid #222c43;border-radius:21px;overflow:hidden;margin-top:18px;background:#222c43;box-shadow:0 6px #cbb893}
+.stats{color:#fff9e4;padding:12px 2.5% 15px;text-align:center;font-size:18px}
+.team{width:39%;text-align:left}.team:last-child{text-align:right}
+.bar{height:12px;background:#12182b;border-radius:4px;margin:7px 0;overflow:hidden}.bar div{background:#5ab1ff;height:100%}.team:last-child .bar div{background:#ff7359;margin-left:auto}
+small,label{display:block;font-size:13px;letter-spacing:1px;font-weight:800}small{color:#c6cede}.round{color:#ffcf58;font-size:28px}
+#scene{position:relative}svg{display:block;width:100%}
+#news{padding:11px;text-align:center;color:#fff0c7}
+.controls{align-items:stretch;margin-top:24px;gap:18px}
+section{flex:1}label{margin-bottom:10px}
+section button{width:100%;margin-bottom:10px;text-align:left;white-space:nowrap}
+.selected{background:#d7edff;border-color:#2166ab;box-shadow:0 3px #2166ab;color:#144e8d}
+.dice button{padding:7px;text-align:center;flex:1}
+.face{width:50px;height:50px;margin:4px auto;display:grid;grid-template-columns:repeat(3,1fr);place-items:center;background:#fffdf4;border:2px solid;border-radius:10px;padding:4px;box-shadow:0 3px #b6a484}
+i{width:9px;height:9px;border-radius:50%;background:#252e43}
+#reroll{text-align:center;font-size:14px;padding:6px}
+#fire{background:#ffbc34;color:#25253a;text-align:center;font-size:22px;height:105px}
+#fire span{display:block;font-size:15px;margin-top:5px}
+dialog{background:#fff9e9;color:inherit;border-radius:18px;max-width:min(490px,93%);line-height:1.5}
+dialog::backdrop{background:#152238aa}
+.flying .arm{transform-origin:0 -63px;animation:swing .8s}
+@keyframes swing{30%,75%{transform:rotate(93deg)}}
+.ball{position:absolute;top:44%;left:29%;width:3%;aspect-ratio:1;border-radius:100%;background:#474961;border:3px solid #242738;animation:flight .75s ease-in forwards}
+.ball.enemy{animation-name:returnShot}
+@keyframes flight{50%{top:2%}100%{left:var(--landing);top:60%}}
+@keyframes returnShot{0%{left:68%}50%{top:13%}100%{left:var(--landing);top:60%}}
+@media(max-width:900px){.controls{display:grid;grid-template-columns:1fr 1fr}.stats{font-size:14px}small{font-size:10px}}
+@media(max-width:550px){header button,section button{font-size:13px;padding:9px 5px}header,.line,.dice{gap:5px}.stats{font-size:12px;gap:5px}.round{font-size:18px}small{letter-spacing:0}.controls{gap:9px}label,#news{font-size:12px}#fire{font-size:17px;height:94px}.team{width:41%}h1 span{display:none}}
+
+#tactics:not([hidden]){display:flex;align-items:center;gap:10px;margin-top:18px}
+#tactics button{flex:1;font-size:15px;padding:8px 3px}
+em{font-weight:500;font-style:normal;font-size:.91em}
+.controls{margin-top:16px}
+#modes button{display:block;width:100%;margin-top:12px}
+#pass::backdrop{background:#202941}
+.burning{background:#ffb627;box-shadow:0 0 18px 8px #ff6235}
+.pop{position:absolute;top:45%;color:white;background:#222c43;border:2px solid white;border-radius:10px;padding:.2em .4em;font-size:clamp(14px,2.5vw,32px);animation:float 1.3s both;pointer-events:none}
+@keyframes float{from{transform:translate(-50%,0) scale(.6)}25%,70%{transform:translate(-50%,-40%)}to{transform:translate(-50%,-100%);opacity:0}}
+@media(max-width:900px){em{display:block}#tactics{flex-wrap:wrap}#tactics strong{width:100%;font-size:14px}}
+@media(max-width:550px){header{flex-wrap:wrap}header button{font-size:12px}#tactics button{font-size:12px}#tactics:not([hidden]){gap:5px}}
+@media(max-height:820px) and (min-width:901px){main{width:min(97%,120vh);min-width:890px;padding:8px 0}#game{margin-top:10px}.stats{padding:6px 2%}#tactics:not([hidden]){margin-top:12px}}
+#history{margin:8px 0 16px;padding:6px 10px;font-size:14px}
+#ledger p{font-weight:500;margin:4px 0}#ledger article{margin:12px 0}
+#ledger{max-height:55vh;overflow:auto}
+.badge{display:inline-block;width:1.6em;vertical-align:middle;margin:-.25em .5em -.16em 0}
+body{background:radial-gradient(ellipse at top,#fff9e9,#f2e3be);min-height:100vh}
+button{background:linear-gradient(#fffdf4,#f7e8c6)}
+.selected{background:linear-gradient(#f3fcff,#badffb)}
+.face{background:linear-gradient(135deg,#fff,#fff7e3 68%,#edcf96);box-shadow:inset 2px 2px white,0 4px #ae8861,0 5px 6px #48373155}
+.face i{box-shadow:inset 0 2px 2px #0009,0 1px white}
+#fire{background:linear-gradient(#ffdd70,#ffac26);box-shadow:inset 0 3px #fff2ad,0 3px #283044}
+.bar{position:relative}.bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(16.6667% - 2px),#222c4355 calc(16.6667% - 2px) 16.6667%)}
+.flying .load{animation:release .96s forwards}
+@keyframes release{0%,21%{opacity:1}22%,100%{opacity:0}}
+@media(max-width:980px){.badge{width:1.35em;margin-right:4px}#tactics em{display:block}}
+@media(max-width:580px){#tactics .badge{display:block;margin:auto;width:1.65em}}
+button:focus-visible{outline:3px solid #2464bc;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.flying .arm,.flying .load,.pop{animation:none}.ball{display:none}.pop{transform:translateX(-50%)}button:hover:enabled,button:active:enabled{transform:none}}
+@media(max-width:550px){#fire span{font-size:12px}#reroll{font-size:12px}}
+</style>
+<main><header><h1><span>♜</span> Rival Keeps</h1><div class="line"><button id="sound">Sound off</button><button onclick="rules.showModal()">How to play</button><button id="reset">CPU · Captain ▾</button></div></header>
+<div id="game"><div class="stats"></div><div id="scene"></div><div id="news" aria-live="polite"></div></div>
+<div id="tactics"></div><div class="controls"></div><button id="history" onclick="document.querySelector('#log').showModal()">Battle log</button></main>
+<dialog id="log"><h2>Battle log</h2><div id="ledger"></div><button onclick="this.parentElement.close()">Close</button></dialog>
+<dialog id="modes"><h2>Choose your opponent</h2>Choosing a mode resets the current match.
+<button data-mode="solo">Rookie · Only you can reroll</button>
+<button data-mode="hard">Veteran · Both sides reroll</button>
+<button data-mode="captain">Captain · Adapts to your moves</button>
+<button data-mode="local">2 players · Pass and play</button>
+<button onclick="this.parentElement.close()">Cancel</button></dialog>
+<dialog id="pass"><h2>Pass to Ember</h2><p>Keep your dice and orders hidden from your rival.</p><button id="ready">I'm ready</button></dialog>
+<dialog id="rules"><h2>Bring down Ember Keep</h2>
+<p>You command Blue Keep against the computer. Captain studies your last three builds and targets. All computer opponents lock in their orders before you roll. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
+<p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
+<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. A full building can't be picked unless both are full. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p><b>Rally</b> gives you +1 power if you start a round at least 3 health behind. The preview includes this bonus, even if you use Masons.</p>
+<p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
+<p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24, so they can't be played at full health. Each tactic can be used once per match.</p>
+<button onclick="rules.close()">Back to battle</button></dialog>
+<script type="module" src="game.mjs"></script>
+<!--app--><script>if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js')</script><!--/app--></html>

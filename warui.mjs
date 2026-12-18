@@ -1,0 +1,360 @@
+import * as W from './war.mjs'
+import {nextAction,apply,LEVELS} from './warai.mjs'
+import * as A from './warart.mjs'
+
+const $=q=>document.querySelector(q)
+const SAVE='rival-keeps-war'
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
+const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
+let s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws}))}catch{}}
+function load(){
+ try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.s&&d.s.winner===null){s=d.s;mode=d.mode;throws=d.throws||{};return true}}catch{}
+ return false
+}
+function newWar(m){
+ mode=m;s=W.newGame((Math.random()*2**32)>>>0);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ save();render()
+ toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
+}
+const human=()=>mode==='local'||s.player===0
+const side=p=>W.SIDES[p]
+
+// ---------- Board ----------
+const allHexes=()=>Object.values(s.hexes)
+function viewBox(){
+ const xs=[],ys=[]
+ for(const h of allHexes()){const [x,y]=A.center(h.q,h.r);xs.push(x);ys.push(y)}
+ const pad=A.SIZE+14
+ return [Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad]
+}
+function overlays(){
+ let out=''
+ if(sel){
+  out+=`<polygon class="sel" points="${A.pts(A.corners(sel.q,sel.r,2))}"/>`
+  if(!aiming&&chosen.size&&human()){
+   for(const [k,info] of Object.entries(W.reachable(s,sel.q,sel.r,[...chosen]))){
+    const [q,r]=W.parse(k)
+    out+=info.attack?`<polygon class="attack" points="${A.pts(A.corners(q,r,4))}"/>`:`<polygon class="reach" points="${A.pts(A.corners(q,r,3))}"/>`
+   }
+  }
+ }
+ if(aiming){
+  const u=s.units.find(u=>u.id===aiming)
+  for(const [q,r] of W.targets(s,u)){
+   const [x,y]=A.center(q,r)
+   out+=`<circle class="target" cx="${x}" cy="${y}" r="${A.SIZE*.55}"/><path class="target" d="M${x-8} ${y}h16M${x} ${y-8}v16"/>`
+  }
+ }
+ if(lastShot){
+  const [x1,y1]=A.center(...lastShot.from),[x2,y2]=A.center(...lastShot.land)
+  const mx=(x1+x2)/2,my=Math.min(y1,y2)-Math.hypot(x2-x1,y2-y1)*.35
+  out+=`<path class="shot" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/>`
+  if(lastShot.fresh){out+=`<g class="splash"><circle cx="${x2}" cy="${y2}" r="16" fill="#7a2410" opacity=".5"/><path d="M${x2-12} ${y2-12}l24 24M${x2+12} ${y2-12}l-24 24" stroke="#2a1a0c" stroke-width="3"/></g>`;lastShot.fresh=false}
+  else out+=`<path d="M${x2-6} ${y2-6}l12 12M${x2+6} ${y2-6}l-12 12" stroke="#7a2410" stroke-width="2.5" pointer-events="none"/>`
+ }
+ return out
+}
+function drawBoard(){
+ const vb=viewBox()
+ const hexes=allHexes()
+ let body=''
+ for(const h of hexes){
+  const c=A.corners(h.q,h.r)
+  const own=h.owner!=null?`<polygon points="${A.pts(A.corners(h.q,h.r,3))}" fill="none" stroke="${A.FACTION[h.owner]}" stroke-width="${h.town?4:2.5}" opacity="${h.town?.85:.5}"/>`:''
+  body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
+ }
+ let units=''
+ for(const h of hexes){const here=W.unitsAt(s,h.q,h.r);if(here.length)units+=A.tokens(h,here)}
+ $('#board svg')?.remove()
+ $('#board').insertAdjacentHTML('afterbegin',`<svg viewBox="${vb.join(' ')}" role="img" aria-label="War map">${A.defs()}
+ <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#eadcb4"/>
+ ${body}<g pointer-events="none">${hexes.map(A.townName).join('')}</g><g pointer-events="none">${units}</g><g pointer-events="none">${overlays()}</g>
+ <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" filter="url(#paper)" opacity=".55" pointer-events="none"/>
+ <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="url(#vignette)" pointer-events="none"/>
+ ${compassRose(vb)}</svg>`)
+}
+function compassRose(vb){
+ const x=vb[0]+vb[2]-58,y=vb[1]+62
+ return `<g transform="translate(${x} ${y})" pointer-events="none" opacity=".8"><circle r="30" fill="none" stroke="#3b2a1a" stroke-width="1"/><circle r="24" fill="none" stroke="#3b2a1a" stroke-width=".5"/>
+ <path d="M0-34L5 0L0 34L-5 0Z" fill="#3b2a1a" opacity=".55"/><path d="M-34 0L0-5L34 0L0 5Z" fill="#3b2a1a" opacity=".3"/><text y="-37" font-size="10" text-anchor="middle" fill="#3b2a1a">N</text></g>`
+}
+function label(h){
+ const here=W.unitsAt(s,h.q,h.r)
+ return (h.town?h.town.name+', ':'')+W.TERRAIN[h.terrain].name+(h.owner!=null?', held by '+side(h.owner):'')+(here.length?', '+here.length+' '+side(here[0].owner)+' units':'')
+}
+
+// ---------- Side panel ----------
+function windArrow(){
+ const a=s.wind.angle,n=s.wind.strength
+ const len=8+n*12
+ return `<svg viewBox="-34 -34 68 68" width="68" height="68" aria-hidden="true"><circle r="31" fill="#f6ecd0" stroke="#3b2a1a"/><g transform="rotate(${a*180/Math.PI})"><path d="M${-len} 0H${len}" stroke="#7a2410" stroke-width="3"/><path d="M${len+6} 0l-9-6v12Z" fill="#7a2410"/></g></svg>`
+}
+function drawPanel(){
+ const p=s.player
+ $('#turn').className='card'+(p?' ember':'')
+ const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
+ $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}</span></div>
+ <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
+ <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
+ $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div></div>`
+ drawInfo()
+ drawShop()
+ $('#endturn').disabled=busy||!human()||s.winner!==null
+}
+function drawInfo(){
+ const box=$('#info')
+ if(!sel){box.innerHTML='<h2>Orders</h2><div class="muted">Select one of your hexes to give orders. Your keep is in the lower left.</div>';return}
+ const h=W.hexAt(s,sel.q,sel.r),here=W.unitsAt(s,sel.q,sel.r)
+ const bonus=W.defenseBonus(s,sel.q,sel.r)
+ let html=`<h2>${h.town?h.town.name:W.TERRAIN[h.terrain].name}</h2><div class="muted">${W.TERRAIN[h.terrain].name}${h.town?' · pays '+h.town.value:''}${h.owner!=null?' · '+side(h.owner):''}${h.walls?' · walls '+h.walls:''}${bonus?' · defenders +'+bonus:''}</div>`
+ if(here.length){
+  const mine=here[0].owner===s.player&&human()
+  html+='<div class="units">'+here.map(u=>{
+   const spent=u.moved
+   const on=chosen.has(u.id)
+   return `<button class="chip${spent?' spent':''}" data-unit="${u.id}" aria-pressed="${mine&&!spent?on:false}" ${!mine||spent?'disabled':''} title="${W.UNITS[u.type].name}${spent?' (done this turn)':''}">${A.unitIcon(u.type,u.owner)}${W.UNITS[u.type].name}</button>`
+  }).join('')+'</div>'
+  if(mine){
+   const acts=[]
+   for(const u of here.filter(u=>u.type==='catapult'&&!u.moved&&!u.fired)){
+    if(W.targets(s,u).length)acts.push(`<button data-fire="${u.id}">${aiming===u.id?'Cancel aiming':'Fire catapult'}</button>`)
+   }
+   if(chosen.size)acts.push('<span class="muted">Golden hexes: march. Red: attack.</span>')
+   html+='<div class="actions">'+acts.join('')+'</div>'
+  }
+ }
+ if(human()&&W.canFortify(s,sel.q,sel.r))html+=`<div class="actions" style="margin-top:6px"><button id="fortify">Build walls · 4 gold</button></div>`
+ box.innerHTML=html
+}
+function musterAt(){
+ const points=W.musterPoints(s,s.player)
+ if(sel&&points.some(([q,r])=>q===sel.q&&r===sel.r))return [sel.q,sel.r]
+ const cap=W.CAPITALS[s.player]
+ return points.find(([q,r])=>q===cap[0]&&r===cap[1])||points[0]||null
+}
+function drawShop(){
+ const at=musterAt(),p=s.player
+ $('#musterat').textContent=at?'New troops arrive at '+W.hexAt(s,...at).town.name+'. Select a walled town to send them there.':'No keep or walled town to muster at.'
+ $('#shop').innerHTML=Object.entries(W.UNITS).map(([t,u])=>`<button data-buy="${t}" ${!human()||busy||!at||s.gold[p]<u.cost||s.winner!==null?'disabled':''}>${A.unitIcon(t,p)}<span>${u.name}<br><small class="muted">move ${u.move} · ${u.att?'attack '+u.att+' · ':''}defend ${u.def}</small></span><b>${u.cost} ⛁</b></button>`).join('')
+}
+function render(){drawBoard();drawPanel()}
+
+let toastTimer
+function toast(text,ms=2600){
+ const t=$('#toast');t.textContent=text;t.classList.add('show')
+ $('#news').textContent=text
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),ms)
+}
+const lastLog=()=>s.log[s.log.length-1]?.text||''
+
+// ---------- Input ----------
+$('#board').addEventListener('click',e=>{
+ const g=e.target.closest('.hex')
+ if(!g||busy||!human()||s.winner!==null)return
+ const [q,r]=W.parse(g.dataset.k)
+ if(aiming){
+  const u=s.units.find(u=>u.id===aiming)
+  if(W.targets(s,u).some(([a,b])=>a===q&&b===r))return openAim(u,[q,r])
+  aiming=null
+ }
+ if(sel&&chosen.size){
+  const info=W.reachable(s,sel.q,sel.r,[...chosen])[W.key(q,r)]
+  if(info){
+   if(info.attack)return askAttack([q,r])
+   W.move(s,sel.q,sel.r,[...chosen],[q,r])
+   toast(lastLog().includes('takes')?lastLog():'Marched.')
+   sel={q,r};chosen.clear()
+   return afterAction()
+  }
+ }
+ sel={q,r}
+ chosen=new Set(W.unitsAt(s,q,r).filter(u=>u.owner===s.player&&!u.moved).map(u=>u.id))
+ render()
+})
+$('#info').addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b||busy)return
+ if(b.dataset.unit){const id=+b.dataset.unit;chosen.has(id)?chosen.delete(id):chosen.add(id);aiming=null;render();return}
+ if(b.dataset.fire){const id=+b.dataset.fire;aiming=aiming===id?null:id;chosen.clear();render();if(aiming)toast('Click a ringed hex to aim at it.');return}
+ if(b.id==='fortify'){W.fortify(s,sel.q,sel.r);toast(lastLog());afterAction()}
+})
+$('#shop').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-buy]')
+ if(!b||busy)return
+ const at=musterAt()
+ W.buy(s,b.dataset.buy,...at)
+ toast(lastLog()+'. They can act next turn.')
+ afterAction()
+})
+function afterAction(){
+ save();render()
+ if(s.winner!==null)return victory()
+}
+
+function askAttack(to){
+ const ids=[...chosen],o=W.odds(s,to[0],to[1],ids,600)
+ const h=W.hexAt(s,...to),foes=W.unitsAt(s,...to)
+ const count=list=>Object.entries(list.reduce((m,u)=>(m[u.type]=(m[u.type]||0)+1,m),{})).map(([t,n])=>n+' '+W.UNITS[t].name.toLowerCase()).join(', ')
+ $('#ctitle').textContent='Attack '+(h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase())+'?'
+ const bonus=W.defenseBonus(s,...to)
+ $('#cbody').innerHTML=`Your ${count(s.units.filter(u=>ids.includes(u.id)))} against ${count(foes)}${bonus?', who defend at +'+bonus:''}.<br><b>Chance to win: ${Math.round(o.win*100)}%</b>${o.win>0?' · about '+o.survivors.toFixed(1)+' of yours survive on average':''}`
+ $('#confirm').showModal()
+ $('#cyes').onclick=()=>{
+  $('#confirm').close()
+  const res=W.move(s,sel.q,sel.r,ids,to)
+  const b=res.battle
+  toast((res.won?'Victory! ':'Repulsed. ')+b.rounds.length+' round'+(b.rounds.length>1?'s':'')+' of battle. '+lastLog(),4200)
+  if(res.won)sel={q:to[0],r:to[1]}
+  chosen.clear()
+  afterAction()
+ }
+ $('#cno').onclick=()=>$('#confirm').close()
+}
+
+// ---------- Aiming ----------
+let aimState=null
+const canvas=$('#aimcanvas'),ctx=canvas.getContext('2d')
+const PX=(canvas.width-90)/8.5,GROUND=215,X0=50
+function drawAim(ball){
+ const {u,to,length,tail}=aimState
+ ctx.clearRect(0,0,canvas.width,canvas.height)
+ const sky=ctx.createLinearGradient(0,0,0,GROUND);sky.addColorStop(0,'#e9dcb6');sky.addColorStop(1,'#f3e9cc')
+ ctx.fillStyle=sky;ctx.fillRect(0,0,canvas.width,GROUND)
+ ctx.fillStyle='#d8c690';ctx.fillRect(0,GROUND,canvas.width,canvas.height-GROUND)
+ ctx.strokeStyle='#3b2a1a';ctx.fillStyle='#3b2a1a';ctx.lineWidth=1.5
+ ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(canvas.width,GROUND);ctx.stroke()
+ ctx.font='13px Georgia';ctx.textAlign='center'
+ for(let i=0;i<=8;i++){const x=X0+i*PX;ctx.beginPath();ctx.moveTo(x,GROUND);ctx.lineTo(x,GROUND+8);ctx.stroke();ctx.fillText(i,x,GROUND+24)}
+ ctx.fillText('hexes',X0+8.3*PX,GROUND+40)
+ // Hills of the hexes in between, drawn faintly.
+ const tx=X0+length*PX
+ ctx.strokeStyle='#7a2410';ctx.lineWidth=2
+ ctx.beginPath();ctx.moveTo(tx,GROUND);ctx.lineTo(tx,GROUND-58);ctx.stroke()
+ ctx.fillStyle=A.FACTION[1-u.owner];ctx.beginPath();ctx.moveTo(tx,GROUND-58);ctx.lineTo(tx+26,GROUND-50);ctx.lineTo(tx,GROUND-42);ctx.fill()
+ ctx.fillStyle='rgba(122,36,16,.15)';ctx.fillRect(tx-PX*.5,GROUND-4,PX,8)
+ // Catapult
+ const ang=+$('#angle').value*Math.PI/180
+ ctx.fillStyle='#6b4423';ctx.strokeStyle='#2a1a0c';ctx.lineWidth=2
+ ctx.fillRect(X0-24,GROUND-14,48,9)
+ ctx.beginPath();ctx.arc(X0-14,GROUND-4,7,0,7);ctx.arc(X0+14,GROUND-4,7,0,7);ctx.fill();ctx.stroke()
+ ctx.beginPath();ctx.moveTo(X0,GROUND-12);ctx.lineTo(X0-Math.cos(ang)*34,GROUND-12-Math.sin(ang)*34);ctx.lineWidth=5;ctx.stroke()
+ // Wind sock
+ ctx.lineWidth=1.5;ctx.fillStyle='#3b2a1a';ctx.textAlign='left'
+ const dir=tail>=0?1:-1,wx=canvas.width-170
+ ctx.fillText((Math.abs(tail)<.05?'No wind along this throw':tail>0?'Tailwind ':'Headwind ')+(Math.abs(tail)<.05?'':Math.abs(tail).toFixed(1)),wx,24)
+ if(Math.abs(tail)>=.05){ctx.strokeStyle='#7a2410';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(wx+20,40);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,40);ctx.stroke()
+  ctx.beginPath();ctx.moveTo(wx+20+dir*(Math.abs(tail)*45+9),40);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,34);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,46);ctx.fillStyle='#7a2410';ctx.fill()}
+ // Previous throw from this catapult
+ const prev=throws[u.id]
+ if(prev){arc(prev.length,prev.angle,'rgba(59,42,26,.45)',[5,5]);ctx.fillStyle='#3b2a1a';ctx.textAlign='center';ctx.fillText('last: '+prev.angle+'°, '+prev.power,X0+prev.length*PX,GROUND-6)}
+ if(ball)arc(ball.length,ball.angle,'#2a1a0c',[],ball.t)
+}
+function arc(L,angleDeg,color,dash,t=1){
+ const tan=Math.tan(angleDeg*Math.PI/180),Lp=Math.max(.01,L)*PX
+ const at=f=>{const x=Lp*f;return [X0+x,GROUND-12+12*f-x*tan*(1-f)*.55]}
+ ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.lineWidth=2;ctx.beginPath()
+ const steps=60,last=Math.round(steps*t)
+ for(let i=0;i<=last;i++){const [x,y]=at(i/steps);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+ ctx.stroke();ctx.setLineDash([])
+ if(t<1){const [x,y]=at(last/steps);ctx.fillStyle='#2a1a0c';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill()}
+}
+function aimText(){
+ $('#angleout').textContent=$('#angle').value+'°'
+ $('#powerout').textContent=$('#power').value
+ drawAim()
+}
+$('#angle').oninput=aimText;$('#power').oninput=aimText
+function openAim(u,to){
+ const from=[u.q,u.r]
+ aimState={u,to,length:W.euclid(from,to),tail:W.tailwind(s,from,to)}
+ const h=W.hexAt(s,...to)
+ $('#aimtitle').textContent='Aim at '+(h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase())+' · '+aimState.length.toFixed(1)+' hexes'
+ const prev=throws[u.id]
+ if(prev){$('#angle').value=prev.angle;$('#power').value=prev.power}
+ $('#aimhint').textContent='A full-power throw at 45° in still air carries about '+W.MAX_THROW+' hexes. Throws are never quite the same twice.'
+ $('#loose').disabled=false
+ $('#aim').showModal()
+ aimText()
+}
+$('#aimcancel').onclick=()=>{$('#aim').close();aiming=null;render()}
+$('#loose').onclick=async()=>{
+ const {u,to}=aimState
+ const angle=+$('#angle').value,power=+$('#power').value
+ $('#loose').disabled=true
+ const shot=W.fire(s,u.id,to,angle,power)
+ throws[u.id]={angle,power,length:shot.length}
+ const frames=reduced()?1:36
+ for(let i=1;i<=frames;i++){drawAim({length:shot.length,angle,t:i/frames});await new Promise(r=>requestAnimationFrame(r))}
+ await wait(350)
+ $('#aim').close()
+ aiming=null;lastShot={...shot,fresh:true}
+ toast((shot.hit?'On target! ':'')+lastLog(),3600)
+ afterAction()
+}
+
+// ---------- Turns ----------
+$('#endturn').onclick=()=>{
+ if(busy||!human())return
+ W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null
+ save()
+ if(s.winner!==null){render();return victory()}
+ if(mode==='local'){
+  render()
+  $('#passtitle').textContent=side(s.player)+"'s turn"
+  $('#passbody').textContent='Pass the device to '+side(s.player)+'. Round '+s.round+'. '+side(s.player)+' has '+s.gold[s.player]+' gold.'
+  $('#passok').onclick=()=>$('#pass').close()
+  $('#pass').showModal()
+ }else cpuTurn()
+}
+let hurry=false
+const pause=ms=>wait(hurry?0:ms)
+async function cpuTurn(){
+ busy=true;hurry=false;render()
+ toast('The '+LEVELS[mode].name+' is moving… tap the map to hurry them')
+ await pause(500)
+ for(let i=0;i<120&&s.winner===null;i++){
+  const a=nextAction(s,mode)
+  if(!a)break
+  const big=a.kind==='fire'||(a.kind==='move'&&W.unitsAt(s,a.to[0],a.to[1]).some(u=>u.owner!==s.player))
+  if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280)}
+  const res=apply(s,a)
+  if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null}
+  else if(a.kind==='move'){sel={q:a.to[0],r:a.to[1]};lastShot=null}
+  render()
+  if(a.kind!=='move'||res.battle||lastLog().includes('takes'))toast(lastLog(),2200)
+  await pause(big?650:a.kind==='buy'?120:220)
+ }
+ if(s.winner===null)W.endTurn(s)
+ sel=null;lastShot=null;busy=false
+ save();render()
+ if(s.winner!==null)return victory()
+ toast('Your turn. Round '+s.round+'. You collect '+W.income(s,0)+' gold.')
+}
+function victory(){
+ const w=s.winner
+ $('#passtitle').textContent=w<0?'A draw':mode==='local'?side(w)+' wins the war!':w===0?'Victory!':'Defeat'
+ $('#passbody').textContent=lastLog()
+ $('#passok').textContent='New war'
+ $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';$('#modes').showModal()}
+ $('#pass').showModal()
+ localStorage.removeItem(SAVE)
+}
+
+// ---------- Menus ----------
+$('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
+$('#newgame').onclick=()=>$('#modes').showModal()
+$('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
+$('#howto').onclick=()=>$('#rules').showModal()
+$('#logbtn').onclick=()=>{
+ $('#log ol').innerHTML=[...s.log].reverse().map(l=>`<li class="${l.player?'e':'b'}">Round ${l.round}: ${l.text.replace(/</g,'&lt;')}</li>`).join('')||'<li>Nothing yet.</li>'
+ $('#log').showModal()
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiming&&!$('#aim').open){aiming=null;render()}})
+
+if(load()){
+ render()
+ if(!human())cpuTurn()
+ else toast('Welcome back. Your war is where you left it.')
+}else newWar('warlord')

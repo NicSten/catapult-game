@@ -4,9 +4,19 @@
 
 To keep it as an app, open the link and install it. In Chrome or Edge on Windows, click the install icon at the right of the address bar. On Android, use the Chrome menu and choose **Add to Home screen** or **Install app**. On iPhone or iPad, tap **Share** in Safari and choose **Add to Home Screen**. After the first visit it also works offline.
 
-The game starts against **Captain**, the computer commander of Ember. It compares legal orders over two volleys using hypothetical dice and your last three revealed buildings and targets. It locks in before your dice roll and forgets your history on rematch. Open **CPU · Captain ▾** to change opponents. Rookie gives you the only reroll. Veteran uses scripted tactics and can reroll. In 2 players mode, pass the device at the privacy screens. Use Battle log to review the dice and results of each exchange. Sound is optional.
+## Siege War
 
-For a single file with no install, download the [game ZIP](https://github.com/NicSten/catapult-game/archive/refs/heads/main.zip), extract it and open **Rival-Keeps.html**.
+The app now opens on **Siege War**, a strategy game on a hex map. Blue holds the lower left, Ember holds the upper right, and between them are ten towns and Crown Crossing. Each turn you collect gold from every town you hold, muster footmen, knights and catapults, march them across forests, hills and fields, and attack. Battles are dice rolls, and the game shows your chance of winning before you commit. Catapults don't fight in battles. You aim them yourself, setting angle and power against a wind that changes every turn, to knock down walls or crush troops from up to five hexes away. Take the enemy keep to win. If nobody has after 15 rounds, the side whose towns pay more gold wins.
+
+Open **New war** to play against the Squire (gentle, wild aim), the Captain (steady) or the Warlord (sharp aim, hard to beat), or with two players passing one device. The war saves itself, so closing the page and coming back picks up where you left off. **How to play** has the full rules and unit table.
+
+The art is an inked parchment war map: watercolour hex washes, sepia ink symbols for forests, hills and towns, and painted wooden tokens for the armies.
+
+## Classic duel
+
+The original two-keep dice duel is still in the app under **Classic duel** (duel.html). It starts against **Captain**, the computer commander of Ember, which compares legal orders over two volleys using hypothetical dice and your last three revealed buildings and targets. Rookie gives you the only reroll. Veteran uses scripted tactics and can reroll. In 2 players mode, pass the device at the privacy screens.
+
+For a single file of the classic duel with no install, download the [game ZIP](https://github.com/NicSten/catapult-game/archive/refs/heads/main.zip), extract it and open **Rival-Keeps.html**.
 
 ## Two-player tabletop rules
 
@@ -27,7 +37,7 @@ Example: build a forge with 3 and shoot with 5. Your forge gains 2 and your shot
 
 See [simulation results](BALANCE.md) for the latest matchup comparisons and limitations.
 
-Run `node test.mjs` for rule checks and `node simulate.mjs` for simulations. Edit rules.mjs for mechanics, art.mjs for artwork, game.mjs and index.html for the interface. Run `node build.mjs` to regenerate the three standalone HTML files. The web app is index.html with its modules, manifest.webmanifest, sw.js and icons/, served by GitHub Pages from the root of main. When you change a module, bump `CACHE` in sw.js so installed copies drop their old files.
+Siege War lives in war.mjs (rules), warai.mjs (computer generals), warart.mjs (artwork), warui.mjs and index.html (interface). Run `node war-test.mjs` for its rule checks and `node war-sim.mjs` to pit the generals against each other. The classic duel lives in rules.mjs, art.mjs, game.mjs and duel.html; run `node test.mjs` and `node simulate.mjs` for it. Run `node build.mjs` to regenerate the three standalone HTML files. The web app is index.html and duel.html with their modules, manifest.webmanifest, sw.js and icons/, served by GitHub Pages from the root of main. When you change a module, bump `CACHE` in sw.js so installed copies drop their old files.
 
 See [CHANGELOG.md](CHANGELOG.md) for rule and app fixes.
 
@@ -35,4 +45,5 @@ See [CHANGELOG.md](CHANGELOG.md) for rule and app fixes.
 
 - `node test.mjs` checks legality, simultaneous resolution, symmetry, damage accounting and tiebreakers.
 - `node captain-test.mjs` plays 1,000 seeded matches and checks adaptive targeting and final-round choices.
-- `python browser-test.py` runs the standalone HTML in headless Chromium with Python Playwright. Supply a URL as the first argument to test a running demo instead. The checks include keyboard focus, narrow screens, reduced motion, hidden dice during handoffs, the battle log and rematches.
+- `node war-test.mjs` checks the war map's symmetry, income, movement, battles, catapult throws, wind, capture and the round limit.
+- `python browser-test.py` runs the standalone duel HTML in headless Chromium with Python Playwright. Supply the duel's URL (ending in duel.html) as the first argument to test a running copy instead. The checks include keyboard focus, narrow screens, reduced motion, hidden dice during handoffs, the battle log and rematches.

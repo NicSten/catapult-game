@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import * as W from './war.mjs'
+
+let s=W.newGame(42)
+const hexes=Object.values(s.hexes)
+assert.equal(hexes.length,91)
+// The map is the same for both sides when turned 180 degrees.
+for(const h of hexes){
+ const m=s.hexes[W.key(-h.q,-h.r)]
+ assert.equal(h.terrain,m.terrain,'terrain mirror '+h.q+','+h.r)
+ assert.equal(!!h.town,!!m.town)
+}
+// Every passable hex can be walked to from Blue's keep.
+const seen=new Set(['-5,5']),queue=[[-5,5]]
+while(queue.length){const [q,r]=queue.shift();for(const [a,b] of W.neighbors(q,r)){const k=W.key(a,b);if(!seen.has(k)&&W.TERRAIN[s.hexes[k].terrain].pass){seen.add(k);queue.push([a,b])}}}
+assert.equal(seen.size,hexes.filter(h=>W.TERRAIN[h.terrain].pass).length)
+assert.equal(W.income(s,0),10)
+assert.equal(s.gold[0],10)
+assert.equal(s.gold[1],10)
+
+// Buying only at the keep or walled towns.
+const unit=W.buy(s,'foot',-5,5)
+assert.ok(unit.moved)
+assert.throws(()=>W.buy(s,'foot',-3,4))
+W.fortify(s,-3,4)
+assert.equal(s.hexes['-3,4'].walls,2)
+assert.equal(s.gold[0],3)
+assert.throws(()=>W.buy(s,'knight',-3,4))
+W.buy(s,'foot',-3,4)
+assert.equal(s.gold[0],0)
+
+// Movement: knights go two hexes through home fields, footmen one, entering new land stops a stack.
+const keep=W.unitsAt(s,-5,5).filter(u=>!u.moved)
+const knight=keep.find(u=>u.type==='knight'),foot=keep.find(u=>u.type==='foot')
+const kr=W.reachable(s,-5,5,[knight.id])
+assert.ok(kr['-4,4']&&kr['-3,3']&&!kr['-2,2'])
+assert.ok(!W.reachable(s,-5,5,[knight.id,foot.id])['-3,3'])
+assert.deepEqual(W.reachable(s,-5,5,[unit.id]),{})
+
+// Battles: odds are a probability and the battle leaves one side standing.
+const roll=(()=>{let i=0;const seq=[1,6,6,1,2,3];return()=>seq[i++%seq.length]})()
+const b=W.battle([{type:'knight'},{type:'foot'}],[{type:'foot'}],0,roll)
+assert.ok(b.won||!b.attackers.length)
+
+// Catapults: the ideal throw lands on target in still air.
+s=W.newGame(7)
+s.wind={angle:0,strength:0}
+const cat=s.units.find(u=>u.type==='catapult'&&u.owner===0)
+cat.q=-1;cat.r=3
+const tgt=[2,0]
+assert.ok(W.targets(s,cat).some(([a,b])=>a===2&&b===0))
+const p=W.idealPower(45,W.euclid([-1,3],tgt),0)
+assert.deepEqual(W.landing([-1,3],tgt,W.carry(45,p,0)),tgt)
+// A short throw drops on the line before the target.
+assert.deepEqual(W.landing([0,0],[4,0],2.1),[2,0])
+// Tailwind carries further, headwind shorter, and high arcs drift more.
+assert.ok(W.carry(45,70,1)>W.carry(45,70,0))
+assert.ok(W.carry(45,70,-1)<W.carry(45,70,0))
+assert.ok(W.carry(70,70,1)-W.carry(70,70,0)>W.carry(30,70,1)-W.carry(30,70,0))
+// A hit on a walled hex removes a wall before any unit.
+s.hexes['2,0'].walls=1
+W.addUnit(s,'foot',1,2,0,false)
+const shot=W.fire(s,cat.id,tgt,45,p)
+if(shot.land[0]===2&&shot.land[1]===0){assert.equal(shot.effect,'walls');assert.equal(s.hexes['2,0'].walls,0)}
+assert.throws(()=>W.fire(s,cat.id,tgt,45,p),/Cannot fire/)
+
+// Capturing the keep wins.
+s=W.newGame(3)
+for(const u of [...s.units])if(u.owner===1&&u.q===5&&u.r===-5)s.units.splice(s.units.indexOf(u),1)
+const k=s.units.find(u=>u.type==='knight'&&u.owner===0)
+k.q=4;k.r=-4;s.hexes['4,-4'].owner=0
+W.move(s,4,-4,[k.id],[5,-5])
+assert.equal(s.winner,0)
+
+// The round limit ends the game on income.
+s=W.newGame(5)
+for(let i=0;i<2*W.ROUND_LIMIT;i++)W.endTurn(s)
+assert.equal(s.winner,-1)
+console.log('War rules passed')

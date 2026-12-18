@@ -1,13 +1,13 @@
 {
- "name": "Rival Keeps",
+ "name": "Rival Keeps: Siege War",
  "short_name": "Rival Keeps",
- "description": "A catapult duel. Build walls and forges, then bring down the rival keep.",
+ "description": "A catapult war on a hex map. Muster troops, take towns, aim your siege engines and bring down the rival keep.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
- "background_color": "#faf1da",
- "theme_color": "#222c43",
+ "background_color": "#2b1d10",
+ "theme_color": "#3b2a1a",
  "icons": [
   {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
   {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-12-18: Siege War
+
+### New game
+- The app now opens on Siege War, a territory war on a 91-hex map with towns that pay gold, three unit types, dice battles with a win-chance preview, walls, and catapults you aim yourself against the wind. The map, names, rules and art are original to this game.
+- Three computer generals (Squire, Captain, Warlord) plus two-player pass and play. The war saves after every action and resumes on reload.
+- Tap the map during the computer's turn to skip its pauses.
+
+### Art
+- New inked parchment war map style: watercolour washes, paper grain, sepia ink terrain symbols, a compass rose, and painted wooden army tokens with a count badge. Town names sit on top so no hex covers them.
+
+### Balance decisions
+- Ember moves second, so it starts with 10 gold to Blue's 0. In 60 Warlord-vs-Warlord wars, 5 gold left Blue winning 45 to 15; 10 gold gave 33 to 26 with one draw; 15 gold tipped it to Ember 46 to 13.
+- The war ends after 15 rounds. Longer wars mostly stalled into trading the same towns.
+- Only forests, hills and towns you don't hold end a march, so knights can actually reach the front in two moves.
+- With that start, 100 Warlord-vs-Warlord wars came out Blue 51, Ember 48, one draw. Warlord beats Captain about 9 times in 10 from either side, and beats Squire 89 to 11.
+- A player who only ends turns loses the keep to the Warlord by round 8.
+
+### Classic duel
+- The original duel moved to duel.html and is linked from the header. Its rules and computer opponents are unchanged.
+
 ## 2026-12-18: web app and rule cleanup
 
 ### App
