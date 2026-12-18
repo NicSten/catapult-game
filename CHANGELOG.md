@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: Ember's last moves
+- After the computer's turn, red arrows show each march and attack it made (solid for battles) and red rings mark where its catapults landed. They clear as soon as you act.
+
 ## 2026-12-18: your record
 - New war shows how many wars you have won and lost against each general, and how many times you have won the Border campaign. The record stays on your device.
 

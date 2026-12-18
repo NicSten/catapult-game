@@ -25,7 +25,7 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
@@ -38,7 +38,7 @@ function newWar(m){
  undo=[];busy=false;hurry=true
  if(m==='campaign')return startChapter()
  camp=null
- mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
 }
@@ -50,7 +50,7 @@ const boonList=b=>b.length?b.map(k=>BOONS[k].name).join(', '):'none yet'
 function startChapter(){
  const c=campProgress(),ch=CHAPTERS[c.chapter]
  camp={chapter:c.chapter,boons:c.boons}
- mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
  $('#passtitle').textContent='War '+(c.chapter+1)+' of '+CHAPTERS.length+': '+ch.title
  $('#passbody').innerHTML=`<p>${ch.intro}</p><p class="muted">Opponent: the ${LEVELS[mode].name} · ${ch.map==='wild'?'Wild lands':'The Old Frontier'}<br>Your boons: ${boonList(c.boons)}</p>`
@@ -147,8 +147,18 @@ addEventListener('pointermove',e=>{
 addEventListener('pointerup',()=>{drag=null})
 $('#board').addEventListener('click',e=>{if(dragged){e.stopImmediatePropagation();dragged=false}},true)
 
+// Red arrows for what the computer did on its last turn, until you act.
+function trailArt(){
+ return trail.map(m=>{
+  const [x1,y1]=A.center(...m.from),[x2,y2]=A.center(...m.to),a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1)
+  if(m.shot)return `<circle class="trail" cx="${x2}" cy="${y2}" r="9"/>`
+  const sx=x1+Math.cos(a)*12,sy=y1+Math.sin(a)*12,ex=x1+Math.cos(a)*(L-16),ey=y1+Math.sin(a)*(L-16)
+  const h=(d,t)=>[ex+Math.cos(a+t)*d,ey+Math.sin(a+t)*d]
+  return `<path class="trail${m.battle?' fight':''}" d="M${sx} ${sy}L${ex} ${ey}"/><polygon class="trailhead" points="${[h(4,0),h(9,2.5),h(9,-2.5)].map(p=>p.join(',')).join(' ')}"/>`
+ }).join('')
+}
 function overlays(){
- let out=''
+ let out=trailArt()
  if(sel){
   out+=`<polygon class="sel" points="${A.pts(A.corners(sel.q,sel.r,2))}"/>`
   if(!aiming&&chosen.size&&human()){
@@ -321,6 +331,7 @@ $('#undo').onclick=()=>{
  toast('Taken back.');save();render()
 }
 function afterAction(){
+ trail=[]
  save();render()
  if(s.winner!==null)return victory()
 }
@@ -473,7 +484,7 @@ $('#loose').onclick=async()=>{
 // ---------- Turns ----------
 $('#endturn').onclick=()=>{
  if(busy||!human())return
- W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null;undo=[]
+ W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null;undo=[];trail=[]
  save()
  if(s.winner!==null){render();return victory()}
  if(mode==='local'){
@@ -488,6 +499,7 @@ let hurry=false
 const pause=ms=>wait(hurry?0:ms)
 async function cpuTurn(){
  const game=s
+ trail=[]
  busy=true;hurry=false;render()
  toast('The '+LEVELS[mode].name+' is moving… tap the map to hurry them')
  await pause(500)
@@ -499,6 +511,8 @@ async function cpuTurn(){
   if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280);if(s!==game)return}
   const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
   const res=apply(s,a)
+  if(a.kind==='move')trail.push({from:a.from,to:a.to,battle:big})
+  if(a.kind==='fire')trail.push({from:res.from,to:res.land,shot:true})
   if(battleInfo&&res.battle){render();await showBattle(res.battle,battleInfo.att,battleInfo.def,battleInfo.bonus,a.to);continue}
   if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null;sound(a.ammo==='fire'?'fire':'thud')}
   else if(a.kind==='move'){sel={q:a.to[0],r:a.to[1]};lastShot=null}
@@ -511,7 +525,7 @@ async function cpuTurn(){
  sel=null;lastShot=null;busy=false
  save();render()
  if(s.winner!==null)return victory()
- toast('Your turn. Round '+s.round+'. You collect '+W.income(s,0)+' gold.')
+ toast('Your turn. Round '+s.round+'. You collect '+W.income(s,0)+' gold.'+(trail.length?' Red arrows show what Ember just did.':''))
 }
 // ---------- Your record against each general ----------
 const RECKEY='rival-keeps-record'
