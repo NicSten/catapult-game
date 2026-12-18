@@ -312,6 +312,25 @@ export function carry(angle,power,tail){
  const rad=angle*Math.PI/180,p=power/100
  return MAX_THROW*p*p*Math.sin(2*rad)+tail*0.6*p*Math.sin(rad)
 }
+// Where the other side could strike next turn if it chose to: hexes of yours its troops could attack
+// or towns of yours they could walk into, and hexes its catapults could reach with a stone.
+export function danger(s,side){
+ const foe=1-side,c={...s,player:foe,weather:null,units:s.units.map(u=>({...u,moved:false,fired:false}))}
+ const march=new Set(),shots=new Set()
+ const mine=(q,r)=>occupant(c,q,r)===side||(hexAt(c,q,r).town&&hexAt(c,q,r).owner===side)
+ const stacks={}
+ for(const u of c.units)if(u.owner===foe)(stacks[key(u.q,u.r)]??=[]).push(u)
+ for(const here of Object.values(stacks)){
+  const {q,r}=here[0]
+  const fighters=here.filter(u=>UNITS[u.type].att>0),fast=fighters.filter(u=>UNITS[u.type].move>1)
+  for(const group of [fighters,fast])if(group.length)for(const [k,info] of Object.entries(reachable(c,q,r,group.map(u=>u.id)))){
+   const [a,b]=parse(k);if(info.attack||mine(a,b))march.add(k)
+  }
+  for(const u of here)if(u.type==='catapult')for(const [a,b] of targets(c,u))if(occupant(c,a,b)===side||(hexAt(c,a,b).owner===side&&hexAt(c,a,b).walls))shots.add(key(a,b))
+ }
+ return {march:[...march],shots:[...shots]}
+}
+
 export function targets(s,u){
  if(u.type!=='catapult'||u.owner!==s.player||u.moved||u.fired||s.winner!==null)return []
  const range=rangeOf(s,u)

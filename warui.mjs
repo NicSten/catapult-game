@@ -25,7 +25,7 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let showDanger=localStorage.getItem('rival-keeps-danger')==='on',slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
@@ -179,8 +179,14 @@ function trailArt(){
   return `<path class="trail${m.battle?' fight':''}" d="M${sx} ${sy}L${ex} ${ey}"/><polygon class="trailhead" points="${[h(4,0),h(9,2.5),h(9,-2.5)].map(p=>p.join(',')).join(' ')}"/>`
  }).join('')
 }
+function dangerArt(){
+ if(!showDanger||!human()||s.winner!==null)return ''
+ const d=W.danger(s,s.player)
+ return d.march.map(k=>`<polygon class="danger" points="${A.pts(A.corners(...W.parse(k),5))}"/>`).join('')+
+  d.shots.map(k=>{const [x,y]=A.center(...W.parse(k));return `<circle class="dangershot" cx="${x}" cy="${y+A.SIZE*.42}" r="5"/>`}).join('')
+}
 function overlays(){
- let out=trailArt()
+ let out=dangerArt()+trailArt()
  if(sel){
   out+=`<polygon class="sel" points="${A.pts(A.corners(sel.q,sel.r,2))}"/>`
   if(!aiming&&chosen.size&&human()){
@@ -268,7 +274,13 @@ function drawPanel(){
 }
 function drawInfo(){
  const box=$('#info')
- if(!sel){box.innerHTML='<h2>Orders</h2><div class="muted">Select one of your hexes to give orders. Your keep is in the lower left.</div>';return}
+ if(!sel){
+  const foe=side(1-s.player)
+  box.innerHTML='<h2>Orders</h2><div class="muted">Select one of your hexes to give orders. Your keep is in the lower left.</div>'+
+   (human()&&s.winner===null?`<label class="dangertoggle"><input type="checkbox" id="dangerbox"${showDanger?' checked':''}> Show where ${foe} can strike next turn</label>`+(showDanger?(()=>{const d=W.danger(s,s.player);return `<div class="muted small">${d.march.length||d.shots.length?`Red edges: ${foe} troops could attack or walk in (${d.march.length}). Red dots: in ${foe} catapult range (${d.shots.length}).`:`Nothing of yours is in ${foe}'s reach right now.`}</div>`})():''):'')
+  $('#dangerbox')?.addEventListener('change',e=>{showDanger=e.target.checked;localStorage.setItem('rival-keeps-danger',showDanger?'on':'off');render()})
+  return
+ }
  const h=W.hexAt(s,sel.q,sel.r),here=W.unitsAt(s,sel.q,sel.r)
  const bonus=W.defenseBonus(s,sel.q,sel.r)
  let html=`<h2>${h.town?h.town.name:W.TERRAIN[h.terrain].name}</h2><div class="muted">${W.TERRAIN[h.terrain].name}${h.town?' · pays '+h.town.value:''}${h.owner!=null?' · '+side(h.owner):''}${h.walls?' · walls '+h.walls:''}${bonus?' · defenders +'+bonus:''}</div>`

@@ -48,7 +48,7 @@ aside{display:flex;flex-direction:column;gap:10px}
 .target{fill:none;stroke:#7a2410;stroke-width:2.5;pointer-events:none}
 .sel{fill:none;stroke:#f3c34a;stroke-width:4;pointer-events:none}
 @keyframes march{to{stroke-dashoffset:-20}}
-.trail{fill:none;stroke:#b0281a;stroke-width:3;stroke-dasharray:6 4;opacity:.8;pointer-events:none}.trail.fight{stroke-width:4;stroke-dasharray:none}.trailhead{fill:#b0281a;opacity:.85;pointer-events:none}
+.danger{fill:#b0281a2e;stroke:#b0281a;stroke-width:3.5;stroke-dasharray:5 3;pointer-events:none}.dangershot{fill:#b0281a;stroke:#fff8e6;stroke-width:1.5;pointer-events:none}.dangertoggle{display:flex;gap:8px;align-items:center;margin-top:8px;cursor:pointer}.small{font-size:.85em;margin-top:4px}.trail{fill:none;stroke:#b0281a;stroke-width:3;stroke-dasharray:6 4;opacity:.8;pointer-events:none}.trail.fight{stroke-width:4;stroke-dasharray:none}.trailhead{fill:#b0281a;opacity:.85;pointer-events:none}
 .shot{fill:none;stroke:#2a1a0c;stroke-width:2;stroke-dasharray:3 4}
 .splash{animation:splash 1.6s ease-out forwards;pointer-events:none}
 @keyframes splash{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.4)}}
@@ -150,6 +150,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops. A fire pot costs 3 gold: it leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields.</p>
 <p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
 <p><b>Weather:</b> from round 2, about half the rounds bring weather for both sides: Calm (no wind), Gale (strong wind), Fog (catapults reach one hex less), Mud (knights move 1) or Harvest (3 extra gold each). The wind card shows it.</p>
+<p><b>Danger view:</b> with nothing selected, tick Show where Ember can strike to outline every hex of yours that Ember's troops could attack or walk into next turn, and dot the ones in reach of its catapults. It ignores next round's weather.</p>
 <p><b>Today's war:</b> each day brings one Wild lands map and its weather, the same for every player, against the Captain. The New war menu shows your best result today, and winning on days in a row builds a streak.</p>
 <p><b>Medals:</b> beating the computer can earn medals: Swift siege (take the keep by round 8), Iron line (lose 3 troops or fewer), Eagle eye (6 in 10 catapult hits, at least 5 shots), Lord of the land (win at the round limit with twice Ember's income) and Warlord's bane. New war shows the ones you hold.</p>
 <p><b>Keyboard:</b> Tab to the map, move between hexes with the arrow keys, and press Enter or Space to select or give an order.</p>

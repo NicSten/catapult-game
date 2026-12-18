@@ -176,3 +176,16 @@ console.log('War rules passed')
  assert.equal(h.gold[0],before+W.income(h,0)+3)
  console.log('Weather passed')
 }
+
+// Danger: what Ember could strike next turn, seen from Blue's side.
+{
+ const s=W.newGame(3)
+ const d0=W.danger(s,0);assert.equal(d0.march.length,0,'nothing threatens Blue at the start')
+ s.units.push({id:900,type:'knight',owner:1,q:-4,r:4,moved:true,fired:true})
+ const d=W.danger(s,0);assert.ok(d.march.includes('-5,5'),'a knight beside the keep threatens it')
+ assert.ok(d.march.every(k=>{const [q,r]=W.parse(k);return W.occupant(s,q,r)===0||W.hexAt(s,q,r).owner===0}),'only Blue hexes')
+ s.units.push({id:901,type:'catapult',owner:1,q:-2,r:3,moved:true,fired:true})
+ assert.ok(W.danger(s,0).shots.includes('-5,5'),'a catapult in range can hit the keep')
+ assert.equal(s.player,0);assert.ok(s.units.find(u=>u.id===900).moved,'state untouched')
+ console.log('Danger passed')
+}
