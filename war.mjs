@@ -147,6 +147,8 @@ function log(s,text){s.log.push({round:s.round,player:s.player,text})}
 
 function startTurn(s){
  const p=s.player
+ // Each side's income at the start of every round, for the chart at the end of the war.
+ if(p===0)((s.stats??=newStats()).trend??=[])[s.round-1]=[income(s,0),income(s,1)]
  s.weather=weatherFor(s,s.round)
  s.gold[p]+=income(s,p)+(s.weather==='harvest'?3:0)
  for(const u of s.units)if(u.owner===p){u.moved=false;u.fired=false}
@@ -163,6 +165,7 @@ export function endTurn(s){
   s.round++
   if(s.round>ROUND_LIMIT){
    const a=income(s,0),b=income(s,1)
+   ;(s.stats.trend??=[])[ROUND_LIMIT]=[a,b]
    s.winner=a===b?-1:a>b?0:1
    log(s,'Round limit reached. '+(s.winner<0?'Equal lands: draw.':SIDES[s.winner]+' holds richer lands and wins.'))
    return

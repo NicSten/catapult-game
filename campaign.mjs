@@ -43,6 +43,7 @@ export function chapterGame(seed,i,boons=[]){
   if(b==='levy'){W.addUnit(s,'foot',0,-5,2,false);W.addUnit(s,'foot',0,-5,2,false)}
  }
  s.chapter=i
+ if(s.stats?.trend)s.stats.trend[0]=[W.income(s,0),W.income(s,1)]
  return s
 }
 

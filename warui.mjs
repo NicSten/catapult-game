@@ -583,6 +583,23 @@ function noteResult(w){
  if(camp&&w===0&&camp.chapter===CHAPTERS.length-1)r.campaigns=(r.campaigns||0)+1
  localStorage.setItem(RECKEY,JSON.stringify(r))
 }
+// A small line chart of each side's gold per turn, round by round.
+function trendChart(){
+ const t=(s.stats?.trend??[]).slice()
+ t[Math.min(s.round,W.ROUND_LIMIT)]=[W.income(s,0),W.income(s,1)]
+ const pts=t.map((v,i)=>v&&[i,v]).filter(Boolean)
+ if(pts.length<3)return ''
+ const W0=300,H0=110,pad=22,maxX=pts[pts.length-1][0]||1,maxY=Math.max(4,...pts.flatMap(p=>p[1]))
+ const x=i=>pad+(W0-pad-6)*i/maxX,y=v=>H0-16-(H0-26)*v/maxY
+ const line=k=>pts.map(([i,v],n)=>(n?'L':'M')+x(i).toFixed(1)+' '+y(v[k]).toFixed(1)).join(' ')
+ const last=pts[pts.length-1][1]
+ return `<figure class="trend"><figcaption>Gold per turn, round by round</figcaption><svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Blue went from ${pts[0][1][0]} to ${last[0]} gold a turn, Ember from ${pts[0][1][1]} to ${last[1]}">
+  <line x1="${pad}" y1="${y(0)}" x2="${W0-6}" y2="${y(0)}" class="axis"/><text x="${pad-4}" y="${y(maxY)+4}" text-anchor="end">${maxY}</text><text x="${pad-4}" y="${y(0)+4}" text-anchor="end">0</text>
+  <text x="${pad}" y="${H0-2}">round 1</text><text x="${W0-6}" y="${H0-2}" text-anchor="end">end</text>
+  <path d="${line(1)}" class="ember"/><path d="${line(0)}" class="blue"/>
+  <text x="${x(maxX)-4}" y="${y(last[0])+(last[0]>=last[1]?-5:13)}" text-anchor="end" class="bl">Blue ${last[0]}</text><text x="${x(maxX)-4}" y="${y(last[1])+(last[1]>last[0]?-5:13)}" text-anchor="end" class="el">Ember ${last[1]}</text></svg></figure>`
+}
+
 function victory(){
  const w=s.winner
  const again=!camp&&s.map==='wild'&&s.mapSeed!=null&&mode
@@ -597,7 +614,7 @@ function victory(){
  $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
   ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
-  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
+  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
