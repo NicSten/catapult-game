@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-18: rematch
+- With sound on, a gale howls and a harvest jingles when your turn starts.
 - After a war on the Old Frontier, a Rematch button starts another against the same opponent (or the same two players).
 
 ## 2026-12-18: the Overlord

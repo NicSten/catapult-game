@@ -19,6 +19,8 @@ function sound(kind){
   if(kind==='fire'){const n=noise(.9),f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.7;n.connect(f).connect(env(.5,.9));n.start()}
   if(kind==='splash'){const n=noise(.3),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=900;n.connect(f).connect(env(.25,.3));n.start()}
   if(kind==='clash'){const n=noise(.12),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=2500;n.connect(f).connect(env(.35,.12));n.start();for(const fr of [1180,1730]){const o=actx.createOscillator();o.type='triangle';o.frequency.value=fr;o.connect(env(.08,.25));o.start();o.stop(t+.3)}}
+  if(kind==='gale'){const n=noise(1.6),f=actx.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(250,t);f.frequency.linearRampToValueAtTime(650,t+.7);f.frequency.linearRampToValueAtTime(220,t+1.5);n.connect(f).connect(env(.3,1.6));n.start()}
+  if(kind==='coins'){[1568,2093,1760].forEach((fr,i)=>{const o=actx.createOscillator();o.type='sine';o.frequency.value=fr;o.connect(env(.07,.35,t+i*.09));o.start(t+i*.09);o.stop(t+i*.09+.4)})}
   if(kind==='horn'||kind==='dirge'){const notes=kind==='horn'?[262,330,392,523]:[392,349,311,262];notes.forEach((fr,i)=>{const o=actx.createOscillator(),f=actx.createBiquadFilter();o.type='sawtooth';o.frequency.value=fr;f.type='lowpass';f.frequency.value=1200;o.connect(f).connect(env(.18,.45,t+i*.22));o.start(t+i*.22);o.stop(t+i*.22+.5)})}
  }catch{}
 }
@@ -644,6 +646,7 @@ async function cpuTurn(){
  sel=null;lastShot=null;busy=false
  save();render()
  if(s.winner!==null)return victory()
+ if(s.weather==='gale')sound('gale');else if(s.weather==='harvest')sound('coins')
  const recap=turnRecap(s.log.slice(logStart).filter(l=>l.player===1).map(l=>l.text))
  toast(recap+'Your turn. Round '+s.round+'. You collect '+(W.income(s,0)+(s.weather==='harvest'?3:0))+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')+(trail.length&&s.round<=3?' Red arrows show what Ember just did.':''))
 }
