@@ -9,7 +9,7 @@ body{margin:0;color:var(--ink);font:16px/1.35 "Palatino Linotype",Palatino,"Book
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;color:#f1e2bc;flex-wrap:wrap}
 h1{margin:0;font:700 clamp(20px,3vw,30px) "Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.5px}
 h1 small{font-size:.55em;color:#d9b56a;letter-spacing:2px;text-transform:uppercase;margin-left:8px}
-header nav{display:flex;gap:8px;flex-wrap:wrap}
+header nav{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:480px){nav{gap:6px}nav button,nav .btn{padding:6px 9px;font-size:14px}}
 button,.btn{font:inherit;cursor:pointer;color:var(--ink);background:linear-gradient(#f6ecd0,#e2cd98);border:1.5px solid var(--ink);border-radius:6px;padding:7px 13px;box-shadow:0 2px 0 var(--ink);text-decoration:none;display:inline-block}
 button:hover:enabled,.btn:hover{filter:brightness(1.06)}button:active:enabled{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
 button:disabled{opacity:.5;cursor:default}
@@ -103,7 +103,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 @media(prefers-reduced-motion:reduce){.attack,.splash{animation:none}}
 </style>
 <header><h1>Rival Keeps<small>Siege War</small></h1>
-<nav><button id="newgame">New war ▾</button><button id="howto">How to play</button><button id="logbtn">War log</button><button id="soundbtn" aria-label="Toggle sound">Sound on</button><a class="btn" href="duel.html">Classic duel</a></nav></header>
+<nav><button id="newgame">New war ▾</button><button id="howto">How to play</button><button id="logbtn">War log</button><button id="soundbtn" aria-label="Toggle sound">Sound on</button><button id="speedbtn" title="How fast Ember plays its turn">Ember: normal</button><a class="btn" href="duel.html">Classic duel</a></nav></header>
 <main>
 <div id="board"><div id="toast" role="status" aria-live="polite"></div></div>
 <aside>
@@ -151,6 +151,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops. A fire pot costs 3 gold: it leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields.</p>
 <p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
 <p><b>Weather:</b> from round 2, about half the rounds bring weather for both sides: Calm (no wind), Gale (strong wind), Fog (catapults reach one hex less), Mud (knights move 1) or Harvest (3 extra gold each). The wind card shows it.</p>
+<p><b>Speed:</b> the Ember button at the top switches the computer's turns between normal and fast. Fast skips the battle reports for its attacks; the start-of-turn message and the war log still say what happened. You can also tap the map during its turn to hurry it.</p>
 <p><b>Tempers:</b> the Captain, the Warlord and the Overlord each bring a temper to a war, shown in the Orders card. A horse lord rides hard with knights and picks risky fights. A siege master masses catapults and rams and guards its keep. A steady general fights by the book. Today's war gives everyone the same temper.</p>
 <p><b>Hint:</b> the Hint button asks the Warlord what it would do next in your place and draws it in blue. It names a target for a catapult but leaves the aiming to you. The war's end screen counts the hints you used.</p>
 <p><b>Danger view:</b> with nothing selected, tick Show where Ember can strike to outline every hex of yours that Ember's troops could attack or walk into next turn, and dot the ones in reach of its catapults. It ignores next round's weather.</p>

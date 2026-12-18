@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: fast Ember turns
+- An Ember button at the top switches the computer's turns between normal and fast (fast skips the battle reports for its attacks). The choice is remembered. The top buttons are a little smaller on narrow phones so they fit in two rows.
+
 ## 2026-12-18: tempers
 - Outside the campaign, the Captain, the Warlord and the Overlord bring a temper to each war: a horse lord (mostly knights, picks risky fights), a siege master (more catapults and rams, guards its keep) or steady. The start message and the Orders card say which. In test games each temper won about as often as the others, so it changes how a war plays rather than how hard it is. Today's war gives everyone the same temper.
 

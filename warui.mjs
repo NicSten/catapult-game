@@ -624,8 +624,8 @@ function turnRecap(lines){
 async function cpuTurn(){
  const game=s,logStart=s.log.length
  trail=[]
- busy=true;hurry=false;render()
- toast('The '+LEVELS[mode].name+' is moving… tap the map to hurry them')
+ busy=true;hurry=fastTurns;render()
+ toast('The '+LEVELS[mode].name+' is moving…'+(fastTurns?'':' tap the map to hurry them'))
  await pause(500)
  for(let i=0;i<120&&s.winner===null;i++){
   if(s!==game)return
@@ -755,6 +755,10 @@ $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
 const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
 $('#soundbtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('rival-keeps-sound',soundOn?'on':'off');soundLabel();sound('clash')}
 soundLabel()
+let fastTurns=localStorage.getItem('rival-keeps-speed')==='fast'
+const speedLabel=()=>$('#speedbtn').textContent='Ember: '+(fastTurns?'fast':'normal')
+$('#speedbtn').onclick=()=>{fastTurns=!fastTurns;localStorage.setItem('rival-keeps-speed',fastTurns?'fast':'normal');speedLabel();if(busy&&fastTurns)hurry=true}
+speedLabel()
 $('#mapsel').value=localStorage.getItem('rival-keeps-map')||'classic'
 function campLabel(){
  const c=campProgress(),r=record()
