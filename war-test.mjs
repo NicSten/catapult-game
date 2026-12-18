@@ -156,3 +156,23 @@ console.log('War rules passed')
  assert.ok(W.odds(s,0,0,[ram.id,foot.id]).win>W.odds(s,0,0,[foot.id]).win)
  console.log('Rams passed')
 }
+
+// Weather: the same for both sides each round, never on round 1, and never touching the dice.
+{
+ const s=W.newGame(5)
+ assert.equal(W.weatherFor(s,1),null)
+ const seen=new Set();for(let g=0;g<60;g++)for(let r=2;r<=15;r++)seen.add(W.weatherFor(W.newGame(g),r))
+ for(const w of [null,...Object.keys(W.WEATHER)])assert.ok(seen.has(w),'weather '+w+' happens')
+ const knight=s.units.find(u=>u.owner===0&&u.type==='knight')
+ const far=W.reachable(s,knight.q,knight.r,[knight.id])
+ s.weather='mud';const near=W.reachable(s,knight.q,knight.r,[knight.id])
+ assert.ok(Object.keys(near).length<Object.keys(far).length,'mud slows knights')
+ const cat=s.units.find(u=>u.owner===0&&u.type==='catapult')
+ s.weather=null;const r0=W.rangeOf(s,cat);s.weather='fog';assert.equal(W.rangeOf(s,cat),r0-1)
+ // Find a seed whose round 2 is calm and one with a harvest, and check them through real turns.
+ const find=w=>{for(let g=0;g<500;g++){const x=W.newGame(g);if(W.weatherFor(x,2)===w)return x}}
+ const calm=find('calm');W.endTurn(calm);W.endTurn(calm);assert.equal(calm.weather,'calm');assert.equal(calm.wind.strength,0)
+ const h=find('harvest'),before=h.gold[0];W.endTurn(h);W.endTurn(h)
+ assert.equal(h.gold[0],before+W.income(h,0)+3)
+ console.log('Weather passed')
+}

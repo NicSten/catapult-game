@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: weather
+- From round 2, about half the rounds bring weather that hits both sides alike: Calm (no wind), Gale (stronger wind), Fog (catapults reach one hex less), Mud (everyone moves one hex) or Harvest (3 extra gold each). The wind card and the start-of-turn message say what it is. The dice are not touched.
+
 ## 2026-12-18: medals
 - Beating the computer can earn medals: Swift siege, Iron line, Eagle eye, Lord of the land and Warlord's bane. The victory screen shows the ones you just earned, and New war shows the ones you hold.
 

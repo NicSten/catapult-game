@@ -250,7 +250,7 @@ function drawPanel(){
  $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
- $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div></div>`
+ $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div>${s.weather?`<div class="weather"><b>${W.WEATHER[s.weather].name}:</b> ${W.WEATHER[s.weather].text}</div>`:''}</div>`
  drawInfo()
  drawShop()
  $('#endturn').disabled=busy||!human()||s.winner!==null
@@ -523,7 +523,7 @@ $('#endturn').onclick=()=>{
  if(mode==='local'){
   render()
   $('#passtitle').textContent=side(s.player)+"'s turn"
-  $('#passbody').textContent='Pass the device to '+side(s.player)+'. Round '+s.round+'. '+side(s.player)+' has '+s.gold[s.player]+' gold.'
+  $('#passbody').textContent='Pass the device to '+side(s.player)+'. Round '+s.round+'. '+side(s.player)+' has '+s.gold[s.player]+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')
   $('#passok').onclick=()=>$('#pass').close()
   $('#pass').showModal()
  }else cpuTurn()
@@ -559,7 +559,7 @@ async function cpuTurn(){
  sel=null;lastShot=null;busy=false
  save();render()
  if(s.winner!==null)return victory()
- toast('Your turn. Round '+s.round+'. You collect '+W.income(s,0)+' gold.'+(trail.length?' Red arrows show what Ember just did.':''))
+ toast('Your turn. Round '+s.round+'. You collect '+(W.income(s,0)+(s.weather==='harvest'?3:0))+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')+(trail.length?' Red arrows show what Ember just did.':''))
 }
 // ---------- Your record against each general ----------
 const RECKEY='rival-keeps-record'

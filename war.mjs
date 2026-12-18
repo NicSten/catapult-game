@@ -124,16 +124,36 @@ export function defenseBonus(s,q,r){
  const h=hexAt(s,q,r)
  return TERRAIN[h.terrain].defense+(h.walls>0?1:0)
 }
-export const rangeOf=(s,u)=>UNITS.catapult.range+(hexAt(s,u.q,u.r).terrain==='hills'?1:0)
+export const rangeOf=(s,u)=>UNITS.catapult.range+(hexAt(s,u.q,u.r).terrain==='hills'?1:0)-(s.weather==='fog'?1:0)
+
+// Weather for each round from the second on, the same for both sides. Half the rounds are clear.
+// It comes from the map's seed and the round number, so it never changes the dice.
+export const WEATHER={
+ calm:{name:'Calm',text:'No wind at all this round.'},
+ gale:{name:'Gale',text:'The wind blows much harder this round.'},
+ fog:{name:'Fog',text:'Catapults reach one hex less this round.'},
+ mud:{name:'Mud',text:'Knights move only 1 hex this round.'},
+ harvest:{name:'Harvest',text:'Each side gathers 3 extra gold this round.'}
+}
+export function weatherFor(s,round){
+ if(round<2)return null
+ let x=((s.mapSeed??0)^Math.imul(round,0x9E3779B1))>>>0
+ x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0
+ const k=x%10
+ return k<5?null:['calm','gale','fog','mud','harvest'][k-5]
+}
 
 function log(s,text){s.log.push({round:s.round,player:s.player,text})}
 
 function startTurn(s){
  const p=s.player
- s.gold[p]+=income(s,p)
+ s.weather=weatherFor(s,s.round)
+ s.gold[p]+=income(s,p)+(s.weather==='harvest'?3:0)
  for(const u of s.units)if(u.owner===p){u.moved=false;u.fired=false}
  // Wind blows toward one of twelve compass points, up to two hexes of push on a full shot.
  s.wind={angle:Math.floor(random(s)*12)*Math.PI/6,strength:Math.round(random(s)*20)/10}
+ if(s.weather==='calm')s.wind.strength=0
+ if(s.weather==='gale')s.wind.strength=Math.round(Math.max(1.5,s.wind.strength*1.6)*10)/10
 }
 
 export function endTurn(s){
@@ -182,7 +202,7 @@ export function reachable(s,q,r,ids){
  const p=s.player
  const units=s.units.filter(u=>ids.includes(u.id))
  if(!units.length||units.some(u=>u.owner!==p||u.moved||u.q!==q||u.r!==r))return {}
- const mp=Math.min(...units.map(u=>UNITS[u.type].move))
+ const mp=Math.min(...units.map(u=>s.weather==='mud'?1:UNITS[u.type].move))
  // Rams can only go into battle alongside troops that fight.
  const canAttack=units.some(u=>UNITS[u.type].att>0)&&units.every(u=>UNITS[u.type].att>0||u.type==='ram')
  const out={},best={[key(q,r)]:mp},queue=[[q,r,mp]]
