@@ -775,7 +775,9 @@ const MEDALS=[
  {id:'eagle',name:'Eagle eye',text:'Hit with 6 in 10 catapult shots or better, at least 5 shots',won:st=>st.shots[0]>=5&&st.hits[0]/st.shots[0]>=.6},
  {id:'land',name:'Lord of the land',text:'Win at the round limit with twice Ember\'s income',won:(st,s,keep)=>!keep&&W.income(s,0)>=2*W.income(s,1)},
  {id:'bane',name:"Warlord's bane",text:'Beat the Warlord',won:()=>mode==='warlord'||mode==='overlord'},
- {id:'crown',name:'Overlord\'s crown',text:'Beat the Overlord',won:()=>mode==='overlord'}
+ {id:'crown',name:'Overlord\'s crown',text:'Beat the Overlord',won:()=>mode==='overlord'},
+ {id:'host',name:'Hardened host',text:'Win with 8 or more veterans still standing',won:(st,s)=>s.units.filter(u=>u.owner===0&&u.vet).length>=8},
+ {id:'steel',name:'Steel only',text:'Win without firing a single catapult stone',won:st=>st.shots[0]===0}
 ]
 const record=()=>{try{return JSON.parse(localStorage.getItem(RECKEY))||{}}catch{return {}}}
 function noteResult(w){

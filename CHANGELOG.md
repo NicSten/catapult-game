@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: two new medals
+- Hardened host: win with 8 or more veterans still standing.
+- Steel only: win without firing a single catapult stone.
+
 ## 2026-12-18: veterans
 - Footmen and knights who win an attack become veterans. A gold star marks them on the map and in the hex panel. Veterans get +1 on defence rolls, and in a battle they fall after fresh troops of their kind.
 - Only attackers earn it, so a stack that holds a walled town does not grow stronger every turn. In tests, the Warlord and the campaigns stayed about as hard as before.
