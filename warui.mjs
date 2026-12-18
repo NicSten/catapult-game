@@ -809,7 +809,7 @@ function replayMap(){
  const hx=Object.values(s.hexes),cs=hx.map(h=>A.center(h.q,h.r))
  const xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]),m=A.SIZE+2
  const vb=[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m]
- const polys=hx.map((h,i)=>`<polygon data-i="${i}" points="${A.pts(A.corners(h.q,h.r,1))}"${h.town?' class="town"':''}/>`).join('')
+ const polys=hx.map((h,i)=>`<polygon data-i="${i}" data-t="${W.TERRAIN[h.terrain].pass?'':W.isWater(h)?'water':'rock'}" points="${A.pts(A.corners(h.q,h.r,1))}"${h.town?' class="town"':''}/>`).join('')
  replayFrames=frames
  return `<figure class="replay"><figcaption>The war, round by round</figcaption><svg viewBox="${vb.map(n=>n.toFixed(0)).join(' ')}" role="img" aria-label="Map of who held each hex">${polys}</svg>
   <div class="replayrow"><button id="replayplay" type="button" aria-label="Play the replay">▶</button><input id="replayslider" type="range" min="0" max="${frames.length-1}" value="${frames.length-1}" aria-label="Round"><span id="replaylabel"></span></div></figure>`
