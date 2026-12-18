@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: today's war
+- New war has Today's war: one Wild lands map a day, with its weather, the same for every player, against the Captain. It keeps your best result for the day and counts days won in a row. You can try it again as often as you like.
+
 ## 2026-12-18: war chart
 - The end-of-war screen draws each side's gold per turn, round by round, so you can see where the war turned.
 

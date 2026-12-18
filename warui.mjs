@@ -34,10 +34,20 @@ function load(){
 }
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
+// Today's war: one wild map a day, the same for everyone, against the Captain.
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const rounds=n=>n+(n===1?' round':' rounds')
+const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function newWar(m){
  undo=[];busy=false;hurry=true
  if(m==='campaign')return startChapter()
  camp=null
+ if(m==='daily'){
+  mode='captain';const date=today()
+  s=W.newGame(daySeed(date),CPU_GOLD,'wild');s.daily=date;sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+  save();render()
+  return toast("Today's war. Everyone gets this same map and weather today. Win in as few rounds as you can.")
+ }
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map)
  const seed=map==='wild'&&sharedSeed!=null?sharedSeed:(Math.random()*2**32)>>>0;sharedSeed=null;$('#sharednote').hidden=true
  s=W.newGame(seed,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
@@ -246,8 +256,8 @@ function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
- const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.map==='wild'?'Wild lands':'Old Frontier'
- $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
+ const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
+ $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp&&!s.daily?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
  $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div>${s.weather?`<div class="weather"><b>${W.WEATHER[s.weather].name}:</b> ${W.WEATHER[s.weather].text}</div>`:''}</div>`
@@ -581,6 +591,15 @@ function noteResult(w){
  r.medals??={};for(const m of got)r.medals[m.id]=(r.medals[m.id]||0)+1
  s.medals=got.map(m=>m.id)
  if(camp&&w===0&&camp.chapter===CHAPTERS.length-1)r.campaigns=(r.campaigns||0)+1
+ if(s.daily){
+  const d=r.day?.date===s.daily?r.day:(r.day={date:s.daily,tries:0,best:null})
+  d.tries++
+  if(w===0){
+   const n=Math.min(s.round,W.ROUND_LIMIT);s.dayBest=d.best==null||n<d.best;if(s.dayBest)d.best=n
+   const st=r.streak??={last:null,count:0}
+   if(st.last!==s.daily){const y=new Date(s.daily+'T12:00');y.setDate(y.getDate()-1);const yd=y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');st.count=st.last===yd?st.count+1:1;st.last=s.daily}
+  }
+ }
  localStorage.setItem(RECKEY,JSON.stringify(r))
 }
 // A small line chart of each side's gold per turn, round by round.
@@ -593,18 +612,21 @@ function trendChart(){
  const x=i=>pad+(W0-pad-6)*i/maxX,y=v=>H0-16-(H0-26)*v/maxY
  const line=k=>pts.map(([i,v],n)=>(n?'L':'M')+x(i).toFixed(1)+' '+y(v[k]).toFixed(1)).join(' ')
  const last=pts[pts.length-1][1]
+ const ly=v=>Math.max(9,Math.min(H0-18,v))
  return `<figure class="trend"><figcaption>Gold per turn, round by round</figcaption><svg viewBox="0 0 ${W0} ${H0}" role="img" aria-label="Blue went from ${pts[0][1][0]} to ${last[0]} gold a turn, Ember from ${pts[0][1][1]} to ${last[1]}">
   <line x1="${pad}" y1="${y(0)}" x2="${W0-6}" y2="${y(0)}" class="axis"/><text x="${pad-4}" y="${y(maxY)+4}" text-anchor="end">${maxY}</text><text x="${pad-4}" y="${y(0)+4}" text-anchor="end">0</text>
   <text x="${pad}" y="${H0-2}">round 1</text><text x="${W0-6}" y="${H0-2}" text-anchor="end">end</text>
   <path d="${line(1)}" class="ember"/><path d="${line(0)}" class="blue"/>
-  <text x="${x(maxX)-4}" y="${y(last[0])+(last[0]>=last[1]?-5:13)}" text-anchor="end" class="bl">Blue ${last[0]}</text><text x="${x(maxX)-4}" y="${y(last[1])+(last[1]>last[0]?-5:13)}" text-anchor="end" class="el">Ember ${last[1]}</text></svg></figure>`
+  <text x="${x(maxX)-4}" y="${ly(y(last[0])+(last[0]>=last[1]?-5:13))}" text-anchor="end" class="bl">Blue ${last[0]}</text><text x="${x(maxX)-4}" y="${ly(y(last[1])+(last[1]>last[0]?-5:13))}" text-anchor="end" class="el">Ember ${last[1]}</text></svg></figure>`
 }
 
 function victory(){
  const w=s.winner
  const again=!camp&&s.map==='wild'&&s.mapSeed!=null&&mode
  $('#passalt').hidden=!again
- $('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='wild';sharedSeed=s.mapSeed;newWar(again)}
+ $('#passalt').textContent=s.daily?"Try today's war again":'Same map again'
+ if(s.daily)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';newWar('daily')}
+ else $('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='wild';sharedSeed=s.mapSeed;newWar(again)}
  noteResult(w)
  $('#passok').hidden=false
  sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
@@ -618,6 +640,10 @@ function victory(){
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
+ if(s.daily&&mode!=='local'){
+  const r=record(),d=r.day?.date===s.daily?r.day:null
+  $('#passbody').insertAdjacentHTML('afterbegin','<p class="sharednote">'+(w===0?"Today's war won in "+rounds(Math.min(s.round,W.ROUND_LIMIT))+'. '+(s.dayBest?'That is your best today.':'Your best today is '+rounds(d?.best)+'.')+(r.streak?.count>1?' You have won '+r.streak.count+' days in a row.':''):"Today's war isn't won yet. The map stays the same until midnight, so you can try again.")+'</p>')
+ }
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
 }
@@ -650,7 +676,8 @@ function campLabel(){
  $('#campbtn').innerHTML=c.chapter||c.boons.length?'<b>Border campaign</b> · continue with war '+(c.chapter+1)+' of '+CHAPTERS.length:'<b>Border campaign</b> · five wars in a row, each harder, with boons'
  for(const b of document.querySelectorAll('#modes [data-mode]')){
   const k=r[b.dataset.mode],tag=b.querySelector('.rec')||b.appendChild(Object.assign(document.createElement('small'),{className:'rec'}))
-  tag.textContent=b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
+  const d=r.day?.date===today()?r.day:null
+  tag.textContent=b.dataset.mode==='daily'?(d?(d.best?'Won today in '+rounds(d.best):'Tried '+d.tries+(d.tries===1?' time':' times')+' today'):(r.streak?.count>1?r.streak.count+' days in a row':'')):b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
  }
  $('#camprestart').hidden=!c.chapter
  const got=MEDALS.filter(m=>r.medals?.[m.id])
