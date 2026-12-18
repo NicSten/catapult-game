@@ -4,6 +4,23 @@ import * as A from './warart.mjs'
 
 const $=q=>document.querySelector(q)
 const SAVE='rival-keeps-war'
+// ---------- Sound ----------
+let actx=null,soundOn=localStorage.getItem('rival-keeps-sound')!=='off'
+function noise(len){const b=actx.createBuffer(1,actx.sampleRate*len,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const n=actx.createBufferSource();n.buffer=b;return n}
+function env(peak,len,t0=actx.currentTime){const g=actx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+len);g.connect(actx.destination);return g}
+function sound(kind){
+ if(!soundOn)return
+ try{
+  actx??=new AudioContext();if(actx.state==='suspended')actx.resume()
+  const t=actx.currentTime
+  if(kind==='whoosh'){const n=noise(.6),f=actx.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(1600,t+.5);n.connect(f).connect(env(.25,.6));n.start()}
+  if(kind==='thud'){const n=noise(.5),f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=260;n.connect(f).connect(env(.9,.5));n.start();const o=actx.createOscillator();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+.3);o.connect(env(.5,.35));o.start();o.stop(t+.4)}
+  if(kind==='splash'){const n=noise(.3),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=900;n.connect(f).connect(env(.25,.3));n.start()}
+  if(kind==='clash'){const n=noise(.12),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=2500;n.connect(f).connect(env(.35,.12));n.start();for(const fr of [1180,1730]){const o=actx.createOscillator();o.type='triangle';o.frequency.value=fr;o.connect(env(.08,.25));o.start();o.stop(t+.3)}}
+  if(kind==='horn'||kind==='dirge'){const notes=kind==='horn'?[262,330,392,523]:[392,349,311,262];notes.forEach((fr,i)=>{const o=actx.createOscillator(),f=actx.createBiquadFilter();o.type='sawtooth';o.frequency.value=fr;f.type='lowpass';f.frequency.value=1200;o.connect(f).connect(env(.18,.45,t+i*.22));o.start(t+i*.22);o.stop(t+i*.22+.5)})}
+ }catch{}
+}
+
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
 let s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
@@ -224,22 +241,57 @@ function afterAction(){
  if(s.winner!==null)return victory()
 }
 
+// Battle report: each round's dice, filled in where they hit.
+const ONE={foot:'footman',knight:'knight',catapult:'catapult'},MANY={foot:'footmen',knight:'knights',catapult:'catapults'},SHORT={foot:'Foot',knight:'Kngt',catapult:'Cat'}
+const countText=list=>Object.entries(list.reduce((m,u)=>(m[u.type]=(m[u.type]||0)+1,m),{})).map(([t,n])=>n+' '+(n===1?ONE:MANY)[t]).join(', ')||'nobody'
+function showBattle(b,att,def,bonus,to){
+ return new Promise(done=>{
+  const h=W.hexAt(s,...to),place=h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase()
+  const ap=att[0].owner,dp=1-ap
+  let A=[...att].sort(W.byLoss),D=[...def].sort(W.byLoss)
+  $('#btitle').textContent='Battle for '+place
+  $('#bsides').textContent=side(ap)+' attacks with '+countText(att)+'. '+side(dp)+' defends with '+countText(def)+(bonus?', at +'+bonus:'')+'.'
+  $('#brounds').innerHTML='';$('#bresult').textContent=''
+  const rows=b.rounds.map((r,i)=>{
+   const die=(d,u,need,p)=>`<span class="die side${p} ${d<=need?'hit':''}" title="${W.UNITS[u.type].name}: hits on ${need} or less">${d}<small>${SHORT[u.type]}</small></span>`
+   const html=`<div class="bround"><span class="who">Round ${i+1}<br>${side(ap)}</span><div class="dice">${r.aRolls.map((d,j)=>die(d,A[j],W.UNITS[A[j].type].att,ap)).join('')}</div>
+    <span class="who">${side(dp)}</span><div class="dice">${r.dRolls.map((d,j)=>die(d,D[j],Math.min(5,W.UNITS[D[j].type].def+bonus),dp)).join('')}</div>
+    <span></span><span class="muted">${r.aHits} hit${r.aHits===1?'':'s'} for ${side(ap)}, ${r.dHits} for ${side(dp)}</span></div>`
+   D=D.slice(r.aHits);A=A.slice(r.dHits)
+   return html
+  })
+  const result=(b.won?side(ap)+' takes '+place+' with '+countText(b.attackers)+' left.':side(dp)+' holds '+place+(b.defenders.length?' with '+countText(b.defenders)+' left.':', though every defender fell.'))
+  let i=0,timer=null
+  const step=()=>{
+   if(i<rows.length){sound('clash');$('#brounds').insertAdjacentHTML('beforeend',rows[i++]);$('#brounds').scrollTop=1e6;timer=setTimeout(step,reduced()||hurry?0:550)}
+   else{$('#bresult').innerHTML='<b>'+result+'</b>';$('#bclose').textContent='Continue'}
+  }
+  $('#bclose').textContent='Skip'
+  $('#bclose').onclick=()=>{
+   if(i<rows.length){clearTimeout(timer);while(i<rows.length)$('#brounds').insertAdjacentHTML('beforeend',rows[i++]);step();return}
+   $('#battle').close()
+  }
+  $('#battle').onclose=()=>{clearTimeout(timer);done()}
+  $('#battle').showModal();step()
+ })
+}
+
 function askAttack(to){
  const ids=[...chosen],o=W.odds(s,to[0],to[1],ids,600)
  const h=W.hexAt(s,...to),foes=W.unitsAt(s,...to)
- const count=list=>Object.entries(list.reduce((m,u)=>(m[u.type]=(m[u.type]||0)+1,m),{})).map(([t,n])=>n+' '+W.UNITS[t].name.toLowerCase()).join(', ')
+ const count=countText
  $('#ctitle').textContent='Attack '+(h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase())+'?'
  const bonus=W.defenseBonus(s,...to)
  $('#cbody').innerHTML=`Your ${count(s.units.filter(u=>ids.includes(u.id)))} against ${count(foes)}${bonus?', who defend at +'+bonus:''}.<br><b>Chance to win: ${Math.round(o.win*100)}%</b>${o.win>0?' · about '+o.survivors.toFixed(1)+' of yours survive on average':''}`
  $('#confirm').showModal()
  $('#cyes').onclick=()=>{
   $('#confirm').close()
+  const att=s.units.filter(u=>ids.includes(u.id)),def=W.unitsAt(s,...to),bonus=W.defenseBonus(s,...to)
   const res=W.move(s,sel.q,sel.r,ids,to)
-  const b=res.battle
-  toast((res.won?'Victory! ':'Repulsed. ')+b.rounds.length+' round'+(b.rounds.length>1?'s':'')+' of battle. '+lastLog(),4200)
   if(res.won)sel={q:to[0],r:to[1]}
   chosen.clear()
   afterAction()
+  showBattle(res.battle,att,def,bonus,to)
  }
  $('#cno').onclick=()=>$('#confirm').close()
 }
@@ -315,9 +367,11 @@ $('#loose').onclick=async()=>{
  const angle=+$('#angle').value,power=+$('#power').value
  $('#loose').disabled=true
  const shot=W.fire(s,u.id,to,angle,power)
+ sound('whoosh')
  throws[u.id]={angle,power,length:shot.length}
  const frames=reduced()?1:36
  for(let i=1;i<=frames;i++){drawAim({length:shot.length,angle,t:i/frames});await new Promise(r=>requestAnimationFrame(r))}
+ sound(shot.effect==='off'||W.hexAt(s,...shot.land)?.terrain==='lake'?'splash':'thud')
  await wait(350)
  $('#aim').close()
  aiming=null;lastShot={...shot,fresh:true}
@@ -350,8 +404,10 @@ async function cpuTurn(){
   if(!a)break
   const big=a.kind==='fire'||(a.kind==='move'&&W.unitsAt(s,a.to[0],a.to[1]).some(u=>u.owner!==s.player))
   if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280)}
+  const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
   const res=apply(s,a)
-  if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null}
+  if(battleInfo&&res.battle){render();await showBattle(res.battle,battleInfo.att,battleInfo.def,battleInfo.bonus,a.to);continue}
+  if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null;sound('thud')}
   else if(a.kind==='move'){sel={q:a.to[0],r:a.to[1]};lastShot=null}
   render()
   if(a.kind!=='move'||res.battle||lastLog().includes('takes'))toast(lastLog(),2200)
@@ -365,6 +421,7 @@ async function cpuTurn(){
 }
 function victory(){
  const w=s.winner
+ sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
  $('#passtitle').textContent=w<0?'A draw':mode==='local'?side(w)+' wins the war!':w===0?'Victory!':'Defeat'
  $('#passbody').textContent=lastLog()
  $('#passok').textContent='New war'
@@ -375,6 +432,9 @@ function victory(){
 
 // ---------- Menus ----------
 $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
+const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
+$('#soundbtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('rival-keeps-sound',soundOn?'on':'off');soundLabel();sound('clash')}
+soundLabel()
 $('#newgame').onclick=()=>$('#modes').showModal()
 $('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
 $('#howto').onclick=()=>$('#rules').showModal()

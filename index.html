@@ -53,6 +53,15 @@ aside{display:flex;flex-direction:column;gap:10px}
 @keyframes splash{from{opacity:1;transform:scale(.4)}to{opacity:0;transform:scale(1.4)}}
 .splash{transform-box:fill-box;transform-origin:center}
 dialog{background:var(--paper);color:var(--ink);border:3px solid #1c120a;border-radius:10px;max-width:min(560px,94vw);box-shadow:0 20px 50px #000a}
+#brounds{max-height:46vh;overflow:auto}
+.bround{display:grid;grid-template-columns:5.5em 1fr;gap:4px 8px;align-items:center;padding:6px 0;border-top:1px solid #3b2a1a33;animation:pop .25s}
+.bround .who{font-size:13px;color:#5c4630}
+.dice{display:flex;flex-wrap:wrap;gap:4px}
+.die{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:30px;height:34px;border-radius:6px;border:1.5px solid #3b2a1a;background:#f8f0da;font-weight:bold;line-height:1}
+.die small{font-size:9px;font-weight:normal;opacity:.75}
+.die.hit{background:#7a2410;color:#fbefd5;border-color:#4a1408}
+.die.side1.hit{background:#7a2410}.die.side0.hit{background:#2c4f8c;border-color:#1a2f55}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
 dialog::backdrop{background:#120a04b0}
 dialog h2{margin-top:0}
 #aim{max-width:min(720px,96vw);width:720px}
@@ -76,7 +85,7 @@ dialog h2{margin-top:0}
 @media(prefers-reduced-motion:reduce){.attack,.splash{animation:none}}
 </style>
 <header><h1>Rival Keeps<small>Siege War</small></h1>
-<nav><button id="newgame">New war ▾</button><button id="howto">How to play</button><button id="logbtn">War log</button><a class="btn" href="duel.html">Classic duel</a></nav></header>
+<nav><button id="newgame">New war ▾</button><button id="howto">How to play</button><button id="logbtn">War log</button><button id="soundbtn" aria-label="Toggle sound">Sound on</button><a class="btn" href="duel.html">Classic duel</a></nav></header>
 <main>
 <div id="board"><div id="toast" role="status" aria-live="polite"></div></div>
 <aside>
@@ -94,6 +103,7 @@ dialog h2{margin-top:0}
 <div class="muted" id="aimhint"></div>
 <div class="dialog-actions"><button id="aimcancel">Cancel</button><button id="loose"><b>Loose!</b></button></div></dialog>
 <dialog id="confirm"><h2 id="ctitle"></h2><p id="cbody"></p><div class="dialog-actions"><button id="cno">Cancel</button><button id="cyes"><b>Attack</b></button></div></dialog>
+<dialog id="battle"><h2 id="btitle"></h2><p id="bsides" class="muted"></p><div id="brounds"></div><p id="bresult"></p><div class="dialog-actions"><button id="bclose"><b>Continue</b></button></div></dialog>
 <dialog id="pass"><h2 id="passtitle"></h2><p id="passbody"></p><div class="dialog-actions"><button id="passok"><b>Take command</b></button></div></dialog>
 <dialog id="log"><h2>War log</h2><ol></ol><div class="dialog-actions"><button onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="modes"><h2>Start a new war</h2><p class="muted">This ends the war in progress.</p>
@@ -106,7 +116,7 @@ dialog h2{margin-top:0}
 <p><b>Goal:</b> take the enemy keep. If nobody has after 15 rounds, the side whose towns pay more gold wins.</p>
 <p><b>Your turn:</b> you collect gold from every town you hold, then do things in any order. Click one of your hexes to select its troops. Golden hexes show where they can march. Red dashed hexes are battles. Each unit acts once per turn.</p>
 <p><b>Moving:</b> footmen and catapults move 1 hex, knights 2. Forests, hills and towns you don't hold end a march. Mountains and lakes block it. A stack moves at the pace of its slowest unit; tap unit chips to leave some behind.</p>
-<p><b>Battles:</b> everyone rolls a die each round. A roll at or under a unit's number is a hit. Hits remove the cheapest units first, and rounds go on until one side is gone. Defenders get +1 in forests, on hills and behind walls (a hit needs 5 or less at most). The preview shows your chance of winning before you commit.</p>
+<p><b>Battles:</b> everyone rolls a die each round. A roll at or under a unit's number is a hit, shown filled in on the battle report. Hits remove the cheapest units first, and rounds go on until one side is gone. Defenders get +1 in forests, on hills and behind walls (a hit needs 5 or less at most). The preview shows your chance of winning before you commit.</p>
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops.</p>

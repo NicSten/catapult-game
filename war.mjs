@@ -187,7 +187,7 @@ function capture(s,q,r,p){
 }
 
 const LOSS_ORDER={foot:0,catapult:1,knight:2}
-const byLoss=(a,b)=>LOSS_ORDER[a.type]-LOSS_ORDER[b.type]
+export const byLoss=(a,b)=>LOSS_ORDER[a.type]-LOSS_ORDER[b.type]
 
 // Both sides roll every round. A die at or under the unit's value is a hit.
 // Hits land at the same time, cheapest units first, until one side is gone.

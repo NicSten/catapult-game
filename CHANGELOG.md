@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18: battle reports and sound
+
+- Every battle now opens a battle report that rolls out round by round. Each die shows its roll and the unit that threw it, filled in when it hits, with the hits for each side under it. Skip jumps to the result. The computer's attacks on you get the same report, so you can see how your keep fell or held.
+- Sound: a whoosh when a catapult looses, a thud where the stone lands (a splash in a lake or off the map), steel on steel for each battle round, and a horn or a slow fall at the end of the war. Turn it off with Sound off in the header; the choice is remembered.
+- Battle text now reads "1 knight" and "1 footman" instead of "1 knights".
+
 ## 2026-12-18: sieges and phone zoom
 
 ### Computer generals
