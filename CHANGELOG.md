@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: phone layout
+- On phones the Orders card and the End turn button now sit right under the map, so you see your orders without scrolling. Gold and the muster list follow, and the wind card goes last.
+- The opening message is shorter: it names the general and its temper, and the Orders card gives the details.
+
 ## 2026-12-18: campaign tempers
 - In the Border campaign, the Captain is a horse lord in The Smoking Woods and a siege master in The Walled Towns. The chapter intro says so. Test win rates for those wars stayed about the same.
 

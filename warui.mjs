@@ -40,6 +40,7 @@ const CPU_GOLD=5,LOCAL_GOLD=8
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const rounds=n=>n+(n===1?' round':' rounds')
 const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+const temperTag=()=>{const t=TEMPERS[s.temper?.[1]];return t?.mix?', '+t.name+',':''}
 const temperLine=()=>{const t=TEMPERS[s.temper?.[1]];return t&&t.mix?' and is '+t.name+' this war: '+t.text:t?' and '+t.text+' this war':''}
 function newWar(m){
  undo=[];busy=false;hurry=true;hint=null
@@ -57,7 +58,7 @@ function newWar(m){
  // Each war the Captain and above bring a temper that shapes their army and how readily they fight.
  if(m!=='local'&&m!=='squire')s.temper=[null,Object.keys(TEMPERS)[Math.floor(Math.random()*3)]]
  save();render()
- toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember'+temperLine()+'.')
+ toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+temperTag()+' commands Ember.')
 }
 // ---------- The Border Campaign ----------
 const CAMPKEY='rival-keeps-campaign'
