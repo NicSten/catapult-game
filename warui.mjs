@@ -563,12 +563,23 @@ async function cpuTurn(){
 }
 // ---------- Your record against each general ----------
 const RECKEY='rival-keeps-record'
+// Medals for a victory over the computer. Each is checked from the war's own statistics.
+const MEDALS=[
+ {id:'swift',name:'Swift siege',text:'Take the enemy keep by round 8',won:(st,s,keep)=>keep&&s.round<=8},
+ {id:'iron',name:'Iron line',text:'Win losing 3 troops or fewer',won:st=>st.lost[0]<=3},
+ {id:'eagle',name:'Eagle eye',text:'Hit with 6 in 10 catapult shots or better, at least 5 shots',won:st=>st.shots[0]>=5&&st.hits[0]/st.shots[0]>=.6},
+ {id:'land',name:'Lord of the land',text:'Win at the round limit with twice Ember\'s income',won:(st,s,keep)=>!keep&&W.income(s,0)>=2*W.income(s,1)},
+ {id:'bane',name:"Warlord's bane",text:'Beat the Warlord',won:()=>mode==='warlord'}
+]
 const record=()=>{try{return JSON.parse(localStorage.getItem(RECKEY))||{}}catch{return {}}}
 function noteResult(w){
  if(mode==='local'||s.recorded)return
  s.recorded=true
  const r=record(),k=r[mode]??={won:0,lost:0,drawn:0}
  k[w===0?'won':w<0?'drawn':'lost']++
+ const got=w===0&&s.stats?MEDALS.filter(m=>m.won(s.stats,s,lastLog().includes('captures the enemy keep'))):[]
+ r.medals??={};for(const m of got)r.medals[m.id]=(r.medals[m.id]||0)+1
+ s.medals=got.map(m=>m.id)
  if(camp&&w===0&&camp.chapter===CHAPTERS.length-1)r.campaigns=(r.campaigns||0)+1
  localStorage.setItem(RECKEY,JSON.stringify(r))
 }
@@ -583,7 +594,7 @@ function victory(){
  $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
   ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
-  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')
+  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
@@ -621,6 +632,8 @@ function campLabel(){
   tag.textContent=b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
  }
  $('#camprestart').hidden=!c.chapter
+ const got=MEDALS.filter(m=>r.medals?.[m.id])
+ $('#medalline').innerHTML=got.length||r.captain||r.squire||r.warlord?'Medals: '+(got.length?got.map(m=>'<span class="medal" title="'+m.text+'">★ '+m.name+'</span>').join(' '):'none yet')+' <span class="muted">('+got.length+' of '+MEDALS.length+')</span>':''
 }
 function openModes(){campLabel();$('#modes').showModal()}
 $('#newgame').onclick=openModes

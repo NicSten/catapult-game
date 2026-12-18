@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: medals
+- Beating the computer can earn medals: Swift siege, Iron line, Eagle eye, Lord of the land and Warlord's bane. The victory screen shows the ones you just earned, and New war shows the ones you hold.
+
 ## 2026-12-18: share a map
 - In a Wild lands war, Share map copies a link (or opens the phone's share sheet). Whoever opens it gets the New war menu set to that same map, to play against any opponent. The dice still follow each player's own moves.
 
