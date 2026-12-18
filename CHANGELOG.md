@@ -16,6 +16,7 @@
 - Tuned so a steady player wins the first war almost always and the last about one time in four.
 - Fixed: a computer general with an empty enemy keep in reach now takes it and wins, instead of going after a smaller prize.
 - The map choice in New war now sits with the single wars, where it applies.
+- Fixed: closing the page after winning a campaign war, before choosing a boon, no longer loses the win. The boon choice waits for you when you continue the campaign.
 
 ## 2026-12-18: keyboard play and a mid-turn fix
 

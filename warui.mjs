@@ -47,8 +47,23 @@ const CAMPKEY='rival-keeps-campaign'
 const campProgress=()=>{try{const c=JSON.parse(localStorage.getItem(CAMPKEY));if(c&&c.chapter<CHAPTERS.length)return c}catch{}return {chapter:0,boons:[]}}
 const setProgress=c=>localStorage.setItem(CAMPKEY,JSON.stringify(c))
 const boonList=b=>b.length?b.map(k=>BOONS[k].name).join(', '):'none yet'
+// A won war leaves a boon to choose. It is saved first, so a closed page still offers it next time.
+function boonPicker(c){
+ $('#passok').hidden=true
+ setTimeout(()=>document.querySelectorAll('[data-boon]').forEach(b=>b.onclick=()=>{
+  setProgress({chapter:c.chapter,boons:[...c.boons,b.dataset.boon]})
+  $('#pass').close();$('#passok').hidden=false;$('#passok').textContent='Take command';startChapter()
+ }))
+ return '<p><b>Choose a boon for the rest of the campaign.</b> It stays with you in every war from now on.</p><div class="boons">'+
+  c.pick.map(k=>`<button data-boon="${k}"><b>${BOONS[k].name}</b><br><small>${BOONS[k].text}</small></button>`).join('')+'</div>'
+}
 function startChapter(){
  const c=campProgress(),ch=CHAPTERS[c.chapter]
+ if(c.pick){
+  $('#passtitle').textContent='The Border campaign'
+  $('#passbody').innerHTML='<p>You won war '+c.chapter+' of '+CHAPTERS.length+'.</p>'+boonPicker(c)
+  $('#pass').showModal();return
+ }
  camp={chapter:c.chapter,boons:c.boons}
  mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
@@ -59,7 +74,7 @@ function startChapter(){
  $('#pass').showModal()
 }
 function campaignEnd(w){
- const c=campProgress(),last=c.chapter===CHAPTERS.length-1
+ const c={chapter:camp.chapter,boons:camp.boons},last=c.chapter===CHAPTERS.length-1
  if(w!==0){
   $('#passok').textContent='Fight it again'
   $('#passok').onclick=()=>{$('#pass').close();startChapter()}
@@ -71,14 +86,9 @@ function campaignEnd(w){
   $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
   return '<p><b>The Border Campaign is won.</b> Ember is beaten in all five wars. Boons you carried: '+boonList(c.boons)+'.</p>'
  }
- $('#passok').hidden=true
- const pick=boonChoices(c.chapter,c.boons)
- setTimeout(()=>document.querySelectorAll('[data-boon]').forEach(b=>b.onclick=()=>{
-  setProgress({chapter:c.chapter+1,boons:[...c.boons,b.dataset.boon]})
-  $('#pass').close();$('#passok').hidden=false;$('#passok').textContent='Take command';startChapter()
- }))
- return '<p><b>Choose a boon for the rest of the campaign.</b> It stays with you in every war from now on.</p><div class="boons">'+
-  pick.map(k=>`<button data-boon="${k}"><b>${BOONS[k].name}</b><br><small>${BOONS[k].text}</small></button>`).join('')+'</div>'
+ const next={chapter:c.chapter+1,boons:c.boons,pick:boonChoices(c.chapter,c.boons)}
+ setProgress(next)
+ return boonPicker(next)
 }
 const human=()=>mode==='local'||s.player===0
 const side=p=>W.SIDES[p]
