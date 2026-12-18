@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: End turn in view on wide screens
+- On a laptop the End turn button sat below the fold under the muster list. It now comes right after your gold, so it's on screen without scrolling.
+
 ## 2026-12-18: way back from the Classic duel
 - The Classic duel had no link back to Siege War, so on a phone the only way back was the browser's back button. A "Play Siege War" button now sits at the bottom of the duel page.
 
