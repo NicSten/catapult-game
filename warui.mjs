@@ -25,7 +25,7 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let showDanger=localStorage.getItem('rival-keeps-danger')==='on',slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let hint=null,showDanger=localStorage.getItem('rival-keeps-danger')==='on',slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
@@ -39,7 +39,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const rounds=n=>n+(n===1?' round':' rounds')
 const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 function newWar(m){
- undo=[];busy=false;hurry=true
+ undo=[];busy=false;hurry=true;hint=null
  if(m==='campaign')return startChapter()
  camp=null
  if(m==='daily'){
@@ -185,8 +185,20 @@ function dangerArt(){
  return d.march.map(k=>`<polygon class="danger" points="${A.pts(A.corners(...W.parse(k),5))}"/>`).join('')+
   d.shots.map(k=>{const [x,y]=A.center(...W.parse(k));return `<circle class="dangershot" cx="${x}" cy="${y+A.SIZE*.42}" r="5"/>`}).join('')
 }
+function hintArt(){
+ if(!hint)return ''
+ if(hint.to&&hint.from){
+  const [x1,y1]=A.center(...hint.from),[x2,y2]=A.center(...hint.to),a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1)
+  if(hint.kind==='fire')return `<circle class="hintring" cx="${x2}" cy="${y2}" r="${A.SIZE*.6}"/><path class="hintring" d="M${x2-10} ${y2}h20M${x2} ${y2-10}v20"/>`
+  const sx=x1+Math.cos(a)*12,sy=y1+Math.sin(a)*12,ex=x1+Math.cos(a)*(L-14),ey=y1+Math.sin(a)*(L-14)
+  const h=(d,t)=>[ex+Math.cos(a+t)*d,ey+Math.sin(a+t)*d]
+  return `<path class="hint" d="M${sx} ${sy}L${ex} ${ey}"/><polygon class="hinthead" points="${[h(5,0),h(12,2.6),h(12,-2.6)].map(p=>p.join(',')).join(' ')}"/>`
+ }
+ if(hint.at)return `<polygon class="hintring" points="${A.pts(A.corners(...hint.at,3))}"/>`
+ return ''
+}
 function overlays(){
- let out=dangerArt()+trailArt()
+ let out=dangerArt()+trailArt()+hintArt()
  if(sel){
   out+=`<polygon class="sel" points="${A.pts(A.corners(sel.q,sel.r,2))}"/>`
   if(!aiming&&chosen.size&&human()){
@@ -270,6 +282,7 @@ function drawPanel(){
  drawInfo()
  drawShop()
  $('#endturn').disabled=busy||!human()||s.winner!==null
+ $('#hintbtn').disabled=$('#endturn').disabled
  $('#undo').disabled=busy||!human()||!undo.length||s.winner!==null
 }
 function drawInfo(){
@@ -328,6 +341,7 @@ const lastLog=()=>s.log[s.log.length-1]?.text||''
 $('#board').addEventListener('click',e=>{
  const g=e.target.closest('.hex')
  if(!g||busy||!human()||s.winner!==null)return
+ if(hint&&!(hint.kind==='move'&&W.key(...hint.to)===g.dataset.k))hint=null
  const [q,r]=W.parse(g.dataset.k)
  if(aiming){
   const u=s.units.find(u=>u.id===aiming)
@@ -372,11 +386,11 @@ let undo=[]
 function keepUndo(){undo.push(W.clone(s));if(undo.length>30)undo.shift()}
 $('#undo').onclick=()=>{
  if(!undo.length||busy||!human())return
- s=undo.pop();sel=null;chosen.clear();aiming=null
+ const used=s.hints;s=undo.pop();if(used)s.hints=used;sel=null;chosen.clear();aiming=null;hint=null
  toast('Taken back.');save();render()
 }
 function afterAction(){
- trail=[]
+ trail=[];hint=null
  save();render()
  if(s.winner!==null)return victory()
 }
@@ -537,7 +551,30 @@ $('#loose').onclick=async()=>{
 }
 
 // ---------- Turns ----------
+// Hint: the Warlord's next step in your place, worked out on a copy so the war's dice are untouched.
+const placeOf=([q,r])=>{const h=W.hexAt(s,q,r);return h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase()}
+const listUnits=ids=>{const n={};for(const id of ids){const u=s.units.find(u=>u.id===id);if(u)n[u.type]=(n[u.type]||0)+1}
+ return Object.entries(n).map(([t,k])=>k>1?k+' '+W.UNITS[t].name.toLowerCase():(t==='foot'?'a footman':t==='knight'?'a knight':'the '+W.UNITS[t].name.toLowerCase())).join(' and ')}
+$('#hintbtn').onclick=()=>{
+ if(busy||!human()||s.winner!==null)return
+ const a=nextAction(JSON.parse(JSON.stringify(s)),'warlord')
+ s.hints=(s.hints||0)+1;save()
+ aiming=null
+ if(!a){hint=null;sel=null;chosen.clear();render();return toast('Nothing more stands out. End your turn.')}
+ if(a.kind==='move'){
+  hint={kind:'move',from:a.from,to:a.to};sel={q:a.from[0],r:a.from[1]};chosen=new Set(a.ids)
+  const info=W.reachable(s,a.from[0],a.from[1],a.ids)[W.key(...a.to)]
+  render();return toast('Hint: '+(info?.attack?'attack '+placeOf(a.to)+' with '+listUnits(a.ids)+' from '+placeOf(a.from):'march '+listUnits(a.ids)+' from '+placeOf(a.from)+' to '+placeOf(a.to))+'. Tap the end of the blue arrow to go.')
+ }
+ if(a.kind==='fire'){
+  const u=s.units.find(u=>u.id===a.id);hint={kind:'fire',from:[u.q,u.r],to:a.to};sel={q:u.q,r:u.r};chosen.clear()
+  render();return toast('Hint: throw a '+(a.ammo==='fire'?'fire pot':'stone')+' from the catapult at '+placeOf([u.q,u.r])+' at '+placeOf(a.to)+'. The aim is up to you.')
+ }
+ hint={kind:a.kind,at:a.at};sel=null;chosen.clear();render()
+ toast(a.kind==='buy'?'Hint: muster '+W.UNITS[a.type].name.toLowerCase()+' at '+placeOf(a.at)+'.':'Hint: build up the walls at '+placeOf(a.at)+'.')
+}
 $('#endturn').onclick=()=>{
+ hint=null
  if(busy||!human())return
  W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null;undo=[];trail=[]
  save()
@@ -648,7 +685,7 @@ function victory(){
  $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
   ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
-  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
+  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}${s.hints?' · hints used: '+s.hints:''}</p>`+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
@@ -704,7 +741,8 @@ $('#logbtn').onclick=()=>{
  $('#log ol').innerHTML=[...s.log].reverse().map(l=>`<li class="${l.player?'e':'b'}">Round ${l.round}: ${l.text.replace(/</g,'&lt;')}</li>`).join('')||'<li>Nothing yet.</li>'
  $('#log').showModal()
 }
-document.addEventListener('keydown',e=>{if((e.key==='u'||((e.ctrlKey||e.metaKey)&&e.key==='z'))&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea')){e.preventDefault();$('#undo').click()}})
+document.addEventListener('keydown',e=>{if((e.key==='u'||((e.ctrlKey||e.metaKey)&&e.key==='z'))&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea')){e.preventDefault();$('#undo').click()}
+ else if(e.key==='h'&&!e.ctrlKey&&!e.metaKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea'))$('#hintbtn').click()})
 // Keyboard: Enter or Space on a focused hex acts like a click; arrow keys move focus to the neighbouring hex.
 $('#board').addEventListener('keydown',e=>{
  const g=e.target.closest?.('.hex');if(!g)return

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: hints
+- A Hint button (or the h key) asks the Warlord what it would do next in your place. A march or attack is drawn as a blue arrow with the troops already selected, a catapult target gets a blue ring (the aim is still yours), and a muster or wall says where. Asking never changes the dice. The end screen counts hints used.
+
 ## 2026-12-18: danger view
 - With nothing selected, the Orders card has Show where Ember can strike next turn. It outlines your hexes that Ember's troops could attack or walk into, and dots the ones its catapults can reach. The choice is remembered.
 

@@ -67,7 +67,7 @@ dialog{background:var(--paper);color:var(--ink);border:3px solid #1c120a;border-
 .coachrow{display:flex;gap:8px;margin-top:8px}.coachrow button{padding:4px 10px;font-size:14px}
 figure.trend{margin:10px 0 0}figure.trend figcaption{font-size:.85em;opacity:.75}figure.trend svg{width:100%;height:auto;display:block}figure.trend text{font-size:9px;fill:var(--ink);opacity:.8}figure.trend .axis{stroke:var(--ink);stroke-opacity:.3}figure.trend path{fill:none;stroke-width:2.2;stroke-linejoin:round}figure.trend .blue{stroke:var(--blue)}figure.trend .ember{stroke:var(--ember);stroke-dasharray:5 3}figure.trend .bl{fill:var(--blue);opacity:1;font-weight:600}figure.trend .el{fill:var(--ember);opacity:1;font-weight:600}table.stats{border-collapse:collapse;margin-top:10px;width:100%}table.stats td,table.stats th{padding:3px 8px;border-bottom:1px solid #3b2a1a22;text-align:right}table.stats td:first-child{text-align:left}
 .mapsel{display:flex;gap:8px;align-items:center;margin:0 0 10px}.mapsel select{flex:1;font:inherit;padding:6px;background:#f8f0da;border:1.5px solid #3b2a1a;border-radius:6px}
-.endrow{display:flex;gap:8px}.endrow #endturn{flex:1}#undo{padding:0 14px}
+.endrow{display:flex;gap:8px}.endrow #endturn{flex:1}#undo,#hintbtn{padding:0 14px}.hint{fill:none;stroke:#2c4f8c;stroke-width:4;stroke-dasharray:7 4;pointer-events:none}.hinthead{fill:#2c4f8c;pointer-events:none}.hintring{fill:none;stroke:#2c4f8c;stroke-width:3.5;pointer-events:none}
 .ammo{display:flex;flex-direction:column;gap:2px;margin:8px 0;font-size:14px}.ammo input{accent-color:#7a2410}
 .hex:focus{outline:none}.hex:focus-visible polygon.fill{stroke:#c8962e;stroke-width:4;stroke-opacity:1}
 dialog::backdrop{background:#120a04b0}
@@ -112,7 +112,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
  <div class="card" id="compasscard"><div id="compass"></div></div>
  <div class="card" id="info"></div>
  <div class="card"><h2>Muster troops</h2><div class="muted" id="musterat"></div><div class="shop" id="shop"></div></div>
- <div class="card"><div id="news" aria-live="polite"></div><div class="endrow"><button id="undo" title="Take back your last march, purchase or wall (u)">Undo</button><button id="endturn">End turn</button></div></div>
+ <div class="card"><div id="news" aria-live="polite"></div><div class="endrow"><button id="undo" title="Take back your last march, purchase or wall (u)">Undo</button><button id="hintbtn" title="Ask the Warlord what it would do next (h)">Hint</button><button id="endturn">End turn</button></div></div>
 </aside>
 </main>
 <dialog id="aim"><h2 id="aimtitle">Aim the catapult</h2>
@@ -150,6 +150,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops. A fire pot costs 3 gold: it leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields.</p>
 <p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
 <p><b>Weather:</b> from round 2, about half the rounds bring weather for both sides: Calm (no wind), Gale (strong wind), Fog (catapults reach one hex less), Mud (knights move 1) or Harvest (3 extra gold each). The wind card shows it.</p>
+<p><b>Hint:</b> the Hint button asks the Warlord what it would do next in your place and draws it in blue. It names a target for a catapult but leaves the aiming to you. The war's end screen counts the hints you used.</p>
 <p><b>Danger view:</b> with nothing selected, tick Show where Ember can strike to outline every hex of yours that Ember's troops could attack or walk into next turn, and dot the ones in reach of its catapults. It ignores next round's weather.</p>
 <p><b>Today's war:</b> each day brings one Wild lands map and its weather, the same for every player, against the Captain. The New war menu shows your best result today, and winning on days in a row builds a streak.</p>
 <p><b>Medals:</b> beating the computer can earn medals: Swift siege (take the keep by round 8), Iron line (lose 3 troops or fewer), Eagle eye (6 in 10 catapult hits, at least 5 shots), Lord of the land (win at the round limit with twice Ember's income) and Warlord's bane. New war shows the ones you hold.</p>
