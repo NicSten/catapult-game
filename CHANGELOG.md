@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: the computer marches around water
+- Ember now plans its marches by the real way round lakes, mountains and the Greywater river, not the straight line, so it heads for the fords and bridges instead of waiting on the bank. In test games against the old version it won 45 of 80 on the Greywater and played the same as before on the other maps.
+
 ## 2026-12-18: the Greywater map
 - A third map. The Greywater is the Old Frontier with a river along its middle. Troops can't enter the river: they cross at four fords, where they have to stop, or through Westwatch, Crown Crossing and Eastwatch, which stand on bridges.
 - Catapults shoot across the river, so wars there turn into sieges of the crossings. In test games more of them run to the round limit.

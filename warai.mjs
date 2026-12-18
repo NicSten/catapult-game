@@ -89,6 +89,21 @@ function garrisonNeed(s,p,level){
  return threat(s,q,r,p)*tempered(s,p,level).guard
 }
 
+// Marching distance: hexes around lakes, mountains and rivers, ignoring troops. Terrain never changes
+// during a war, so each goal's distances are worked out once and kept with the map.
+const pathCache=new WeakMap()
+function pdist(s,from,goal){
+ let byGoal=pathCache.get(s.hexes);if(!byGoal)pathCache.set(s.hexes,byGoal=new Map())
+ const gk=W.key(...goal)
+ let d=byGoal.get(gk)
+ if(!d){
+  d=new Map([[gk,0]]);const q=[goal]
+  while(q.length){const [a,b]=q.shift(),n=d.get(W.key(a,b))
+   for(const [c,e] of W.neighbors(a,b)){const k=W.key(c,e),h=s.hexes[k];if(h&&W.TERRAIN[h.terrain].pass&&!d.has(k)){d.set(k,n+1);q.push([c,e])}}}
+  byGoal.set(gk,d)
+ }
+ return d.get(W.key(...from))??W.dist(from,goal)+20
+}
 function goalFor(s,u,bold=0){
  const p=s.player,from=[u.q,u.r]
  let best=capOf(1-p),bd=Infinity
@@ -96,7 +111,7 @@ function goalFor(s,u,bold=0){
  if(bold>=.08&&s.round>=6)return best
  for(const h of Object.values(s.hexes)){
   if(!h.town||h.owner===p)continue
-  const d=W.dist(from,[h.q,h.r])+(hasEnemy(s,h.q,h.r,p)?2:0)+(h.town.capital===1-p?-1:0)
+  const d=pdist(s,from,[h.q,h.r])+(hasEnemy(s,h.q,h.r,p)?2:0)+(h.town.capital===1-p?-1:0)
   if(d<bd){bd=d;best=[h.q,h.r]}
  }
  return best
@@ -199,7 +214,7 @@ export function nextAction(s,level='warlord'){
    for(const [tk,info] of Object.entries(reach)){
     if(info.attack)continue
     const t=W.parse(tk),th=W.hexAt(s,...t)
-    let score=W.dist([q,r],goal)-W.dist(t,goal)
+    let score=pdist(s,[q,r],goal)-pdist(s,t,goal)
     if(th.town&&th.owner!==p)score+=6+th.town.value
     const danger=threat(s,t[0],t[1],p)
     if(type==='catapult'){
