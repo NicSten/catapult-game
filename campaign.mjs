@@ -5,10 +5,10 @@ import * as W from './war.mjs'
 export const CHAPTERS=[
  {title:'The Fords of Ashford',foe:'squire',map:'classic',gold:5,
   intro:'Ember raiders are testing the border. Drive them back and show the Squire who holds these lands.'},
- {title:'The Smoking Woods',foe:'captain',map:'wild',gold:5,
-  intro:'The fighting moves into unknown country. The Captain has never lost in the woods.'},
- {title:'The Walled Towns',foe:'captain',map:'classic',gold:6,
-  intro:'Ember has walled Cinderholt and Emberfall and garrisoned them. Their troops can now muster close to the border.',
+ {title:'The Smoking Woods',foe:'captain',map:'wild',gold:5,temper:'horse',
+  intro:'The fighting moves into unknown country. The Captain has never lost in the woods, and rides there with a host of knights.'},
+ {title:'The Walled Towns',foe:'captain',map:'classic',gold:6,temper:'siege',
+  intro:'Ember has walled Cinderholt and Emberfall and garrisoned them. Their troops can now muster close to the border, and the Captain is bringing up catapults and rams.',
   ember:{walls:[[3,-4,2],[5,-2,2]],units:[['foot',3,-4],['foot',5,-2]]}},
  {title:'Crown Crossing',foe:'captain',map:'classic',gold:5,
   intro:'The Captain has seized Crown Crossing, the richest town in the middle of the map. Take it back.',
@@ -43,6 +43,7 @@ export function chapterGame(seed,i,boons=[]){
   if(b==='levy'){W.addUnit(s,'foot',0,-5,2,false);W.addUnit(s,'foot',0,-5,2,false)}
  }
  s.chapter=i
+ if(CHAPTERS[i].temper)s.temper=[null,CHAPTERS[i].temper]
  if(s.stats?.trend)s.stats.trend[0]=[W.income(s,0),W.income(s,1)]
  return s
 }

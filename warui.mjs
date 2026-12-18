@@ -85,7 +85,7 @@ function startChapter(){
  mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
  $('#passtitle').textContent='War '+(c.chapter+1)+' of '+CHAPTERS.length+': '+ch.title
- $('#passbody').innerHTML=`<p>${ch.intro}</p><p class="muted">Opponent: the ${LEVELS[mode].name} · ${ch.map==='wild'?'Wild lands':'The Old Frontier'}<br>Your boons: ${boonList(c.boons)}</p>`
+ $('#passbody').innerHTML=`<p>${ch.intro}</p><p class="muted">Opponent: the ${LEVELS[mode].name}${ch.temper?', '+TEMPERS[ch.temper].name:''} · ${ch.map==='wild'?'Wild lands':'The Old Frontier'}<br>Your boons: ${boonList(c.boons)}</p>`
  $('#passok').textContent='To war';$('#passok').hidden=false
  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command'}
  $('#pass').showModal()

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: campaign tempers
+- In the Border campaign, the Captain is a horse lord in The Smoking Woods and a siege master in The Walled Towns. The chapter intro says so. Test win rates for those wars stayed about the same.
+
 ## 2026-12-18: what's new card
 - Players who have played before see a short New since you last played card once, listing the latest additions. New players don't see it.
 
