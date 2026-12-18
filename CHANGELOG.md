@@ -1,5 +1,8 @@
 # Changelog
 
+## Phones held sideways
+- Turning a phone on its side now puts the map and the orders side by side, each sized to fit the screen, so you no longer scroll past a map taller than the screen.
+
 ## 2026-12-18: small fixes
 - The gold chart's Blue and Ember labels have a light outline, so a line running under them no longer makes them hard to read.
 - The What's new card lists the five newest things, not seven.

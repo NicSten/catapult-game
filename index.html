@@ -103,6 +103,8 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 @media(max-width:600px){#toast{font-size:13px;top:6px;padding:6px 10px}}
 @media(min-width:901px){#turn{order:1}#endcard{order:2}#info{order:3}#shopcard{order:4}#compasscard{order:5}}
 @media(max-width:900px){main{grid-template-columns:1fr}#board svg{max-height:none}#info{order:1}#endcard{order:2}#turn{order:3}#shopcard{order:4}#compasscard{order:5}}
+/* Phones held sideways: map and side panel side by side, each fitting the screen's height. */
+@media(orientation:landscape) and (max-height:520px){header{padding:4px 12px}h1{font-size:18px}h1 small{display:none}nav{gap:5px}nav button,nav .btn{padding:3px 8px;font-size:13px}main{grid-template-columns:minmax(0,1fr) 290px;gap:10px;padding:0 10px 10px}#board svg{max-height:calc(100vh - 56px)}aside{max-height:calc(100vh - 52px);overflow:auto;position:sticky;top:6px}#turn{order:1}#endcard{order:2}#info{order:3}#shopcard{order:4}#compasscard{order:5}.card{padding:7px 10px}}
 @media(prefers-reduced-motion:reduce){.attack,.splash{animation:none}}
 </style>
 <header><h1>Rival Keeps<small>Siege War</small></h1>
