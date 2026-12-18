@@ -147,13 +147,13 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18e',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18f',NEWSKEY='rival-keeps-seen'
 const NEWS=[
+ 'Each war now ends with a replay: a small map that shows who held what, round by round.',
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'A firing range under New war, to practise your aim without touching your war.',
  "Today's war: one shared map a day, with your best result, a streak, and a result to share.",
  'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
- 'The Overlord, a general for experts, and tempers that change how each general fights.',
 ]
 function whatsNew(){
  if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return
@@ -761,6 +761,42 @@ function noteResult(w){
  }
  localStorage.setItem(RECKEY,JSON.stringify(r))
 }
+// A small map that replays who held what, round by round, with a slider and a play button.
+function replayMap(){
+ const f=(s.stats?.maps??[]).slice()
+ f[Math.min(s.round,W.ROUND_LIMIT)]=W.ownerSnap(s)
+ const frames=f.map((m,i)=>m&&[i,m]).filter(Boolean)
+ if(frames.length<3)return ''
+ const hx=Object.values(s.hexes),cs=hx.map(h=>A.center(h.q,h.r))
+ const xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]),m=A.SIZE+2
+ const vb=[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)-Math.min(...xs)+2*m,Math.max(...ys)-Math.min(...ys)+2*m]
+ const polys=hx.map((h,i)=>`<polygon data-i="${i}" points="${A.pts(A.corners(h.q,h.r,1))}"${h.town?' class="town"':''}/>`).join('')
+ replayFrames=frames
+ return `<figure class="replay"><figcaption>The war, round by round</figcaption><svg viewBox="${vb.map(n=>n.toFixed(0)).join(' ')}" role="img" aria-label="Map of who held each hex">${polys}</svg>
+  <div class="replayrow"><button id="replayplay" type="button" aria-label="Play the replay">▶</button><input id="replayslider" type="range" min="0" max="${frames.length-1}" value="${frames.length-1}" aria-label="Round"><span id="replaylabel"></span></div></figure>`
+}
+let replayFrames=[],replayTimer=null
+function showFrame(n){
+ const [i,m]=replayFrames[n],svg=$('.replay svg')
+ if(!svg)return
+ svg.querySelectorAll('polygon').forEach(p=>{const o=m[p.dataset.i];p.setAttribute('class',(p.classList.contains('town')?'town ':'')+(o==='-'?'none':o==='0'?'blue':'ember'))})
+ $('#replayslider').value=n
+ const c=[...m].reduce((a,o)=>(o!=='-'&&a[o]++,a),[0,0])
+ $('#replaylabel').textContent=(n===replayFrames.length-1?'End':'Round '+(i+1))+' · Blue '+c[0]+' hexes, Ember '+c[1]
+}
+function wireReplay(){
+ clearInterval(replayTimer);replayTimer=null
+ if(!$('.replay'))return
+ showFrame(replayFrames.length-1)
+ $('#replayslider').oninput=e=>{stopReplay();showFrame(+e.target.value)}
+ $('#replayplay').onclick=()=>{
+  if(replayTimer)return stopReplay()
+  let n=+$('#replayslider').value;if(n>=replayFrames.length-1)n=0
+  showFrame(n);$('#replayplay').textContent='❚❚';$('#replayplay').setAttribute('aria-label','Pause the replay')
+  replayTimer=setInterval(()=>{if(!$('.replay')||n>=replayFrames.length-1)return stopReplay();showFrame(++n)},matchMedia('(prefers-reduced-motion: reduce)').matches?1400:650)
+ }
+}
+function stopReplay(){clearInterval(replayTimer);replayTimer=null;const b=$('#replayplay');if(b){b.textContent='▶';b.setAttribute('aria-label','Play the replay')}}
 // A small line chart of each side's gold per turn, round by round.
 function trendChart(){
  const t=(s.stats?.trend??[]).slice()
@@ -796,7 +832,7 @@ function victory(){
  $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
   ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
-  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}${s.hints?' · hints used: '+s.hints:''}</p>`+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
+  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}${s.hints?' · hints used: '+s.hints:''}</p>`+replayMap()+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
  if(w===1&&mode!=='local'&&st){const tip=lessonTip(st);if(tip)$('#passbody').insertAdjacentHTML('beforeend','<p class="lesson"><b>For next time:</b> '+tip+'</p>')}
@@ -805,6 +841,7 @@ function victory(){
   const r=record(),d=r.day?.date===s.daily?r.day:null
   $('#passbody').insertAdjacentHTML('afterbegin','<p class="sharednote">'+(w===0?"Today's war won in "+rounds(Math.min(s.round,W.ROUND_LIMIT))+'. '+(s.dayBest?'That is your best today.':'Your best today is '+rounds(d?.best)+'.')+(r.streak?.count>1?' You have won '+r.streak.count+' days in a row.':'')+' <button class="linkish" id="sharedaily">Share your result</button>':"Today's war isn't won yet. The map stays the same until midnight, so you can try again.")+'</p>')
  }
+ wireReplay()
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
 }

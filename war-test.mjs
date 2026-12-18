@@ -222,6 +222,10 @@ console.log('War rules passed')
    assert.ok(Object.values(by).every(o=>o.size===1),'no shared hex')
    assert.ok(Object.values(s.hexes).every(h=>h.walls>=0&&h.walls<=W.MAX_WALLS))
   }
+  // A snapshot of who held each hex, one for every round started.
+  const n=Object.keys(s.hexes).length
+  assert.ok(s.stats.maps.filter(Boolean).every(m=>m.length===n&&/^[01-]+$/.test(m)),'replay snapshots')
+  assert.equal(s.stats.maps.filter(Boolean).length,Math.min(s.round,W.ROUND_LIMIT+1),'one snapshot a round')
  }
  console.log('Whole wars passed')
 }

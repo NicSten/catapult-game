@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: replay at the end of a war
+- The end-of-war report now has a small map that replays who held each hex, round by round. Press play, or drag the slider to any round.
+- Older saved wars have no replay, because the rounds before this change were not recorded.
+
 ## 2026-12-18: phones held sideways
 - Turning a phone on its side now puts the map and the orders side by side, each sized to fit the screen, so you no longer scroll past a map taller than the screen.
 
