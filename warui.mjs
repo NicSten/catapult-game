@@ -29,7 +29,7 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let hint=null,showDanger=localStorage.getItem('rival-keeps-danger')==='on',slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let voice='',replayFrames=[],replayTimer=null,hint=null,showDanger=localStorage.getItem('rival-keeps-danger')==='on',slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
@@ -45,7 +45,7 @@ const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.
 const temperTag=()=>{const t=TEMPERS[s.temper?.[1]];return t?.mix?', '+t.name+',':''}
 const temperLine=()=>{const t=TEMPERS[s.temper?.[1]];return t&&t.mix?' and is '+t.name+' this war: '+t.text:t?' and '+t.text+' this war':''}
 function newWar(m){
- undo=[];busy=false;hurry=true;hint=null
+ undo=[];busy=false;hurry=true;hint=null;voice=''
  if(m==='campaign'||m==='march')return startChapter(m==='march'?'march':'border')
  camp=null
  if(m==='daily'){
@@ -147,13 +147,13 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18f',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18g',NEWSKEY='rival-keeps-seen'
 const NEWS=[
+ "Ember's general now speaks up now and then after its turn, when a town falls or its stones land.",
  'Each war now ends with a replay: a small map that shows who held what, round by round.',
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'A firing range under New war, to practise your aim without touching your war.',
  "Today's war: one shared map a day, with your best result, a streak, and a result to share.",
- 'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
 ]
 function whatsNew(){
  if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return
@@ -310,7 +310,7 @@ function drawPanel(){
  const where=camp?(camp.id==='march'?'March ':'War ')+(camp.chapter+1)+' of '+chaptersOf(camp.id).length+': '+chaptersOf(camp.id)[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
  $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp&&!s.daily?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
- <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
+ <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>${voice&&!p?`<p class="voice"><b>The ${LEVELS[mode].name}:</b> “${voice}”</p>`:''}`
  $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div>${s.weather?`<div class="weather"><b>${W.WEATHER[s.weather].name}:</b> ${W.WEATHER[s.weather].text}</div>`:''}</div>`
  drawInfo()
  drawShop()
@@ -671,6 +671,39 @@ $('#endturn').onclick=()=>{
 let hurry=false
 const pause=ms=>wait(hurry?0:ms)
 // One line on what Ember did, read from its log entries for the turn.
+// Now and then Ember's general says a line after its turn, drawn from what just happened.
+const VOICE={
+ took:['{t} flies Ember colours now.','{t} was poorly guarded.','One town closer to your keep.','Your banners at {t} burned well.'],
+ lost:['A setback at {t}. Nothing more.','You held {t}. Enjoy it while you can.','You fight better than I thought.'],
+ stones:['My stones find their mark.','Count your troops, Blue. Then count them again.','The wind favours Ember today.'],
+ walls:['Your walls are cracking.','Stone by stone, your keep comes down.'],
+ rich:['Gold is not a sword. Not yet.','Rich lands need strong arms to hold them.'],
+ ahead:['Yield, and I may spare your keep.','The border is ours. Only the keep remains.'],
+ quiet:['Ember waits. Ember is patient.','Your move, Blue. Choose well.']
+}
+const SQUIRE_VOICE={
+ took:['I took {t}! I really did.','{t} is ours now, I think.'],
+ lost:['Oh. You were waiting at {t}.','Ouch. {t} was a bad idea.'],
+ stones:['I hit something! Was that you?'],
+ walls:['Your walls are cracking. Sorry.'],
+ rich:['You have so much gold.'],
+ ahead:['Am I winning? I think I am winning.'],
+ quiet:['Hmm. What would a real general do?']
+}
+function generalLine(lines){
+ if(mode==='local'||!LEVELS[mode])return ''
+ let took=null,lost=null,stones=0,walls=0
+ for(const l of lines){let m
+  if(m=l.match(/ takes (.+)$/))took=m[1]
+  else if((m=l.match(/^Blue holds (.+?)\. /))&&/^[A-Z]/.test(m[1]))lost=m[1]
+  else if(/ catapult crushes (?!its own)| fire pot burns [1-9]/.test(l))stones++
+  else if(/ catapult cracks the walls/.test(l))walls++}
+ const a=W.income(s,0),b=W.income(s,1)
+ const kind=took?'took':lost?'lost':stones>=2?'stones':walls?'walls':b>=a+6?'ahead':a>=b+6?'rich':s.round%4===0?'quiet':null
+ if(!kind||(kind!=='lost'&&s.round%2))return ''
+ const set=(mode==='squire'?SQUIRE_VOICE:VOICE)[kind]
+ return set[(s.round*7+(s.mapSeed??0))%set.length].replace('{t}',took||lost||'')
+}
 function turnRecap(lines){
  const took=[],won=[],lost=[];let crushed=0,cracked=0,burned=0,mustered=0
  for(const t of lines){
@@ -727,6 +760,7 @@ async function cpuTurn(){
  if(s.winner!==null)return victory()
  if(s.weather==='gale')sound('gale');else if(s.weather==='harvest')sound('coins')
  const recap=turnRecap(s.log.slice(logStart).filter(l=>l.player===1).map(l=>l.text))
+ voice=generalLine(s.log.slice(logStart).filter(l=>l.player===1).map(l=>l.text));drawPanel()
  toast(recap+'Your turn. Round '+s.round+'. You collect '+(W.income(s,0)+(s.weather==='harvest'?3:0))+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')+(trail.length&&s.round<=3?' Red arrows show what Ember just did.':''))
 }
 // ---------- Your record against each general ----------
@@ -775,7 +809,7 @@ function replayMap(){
  return `<figure class="replay"><figcaption>The war, round by round</figcaption><svg viewBox="${vb.map(n=>n.toFixed(0)).join(' ')}" role="img" aria-label="Map of who held each hex">${polys}</svg>
   <div class="replayrow"><button id="replayplay" type="button" aria-label="Play the replay">▶</button><input id="replayslider" type="range" min="0" max="${frames.length-1}" value="${frames.length-1}" aria-label="Round"><span id="replaylabel"></span></div></figure>`
 }
-let replayFrames=[],replayTimer=null
+
 function showFrame(n){
  const [i,m]=replayFrames[n],svg=$('.replay svg')
  if(!svg)return

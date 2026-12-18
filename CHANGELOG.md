@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: Ember's general speaks
+- After some of its turns, Ember's general has a line for you on the Orders card: when it takes a town, when your defenders throw it back, when its stones knock out your troops or crack your walls, or when one side pulls far ahead. The Squire talks like a nervous beginner. Pass-and-play wars stay quiet.
+
 ## 2026-12-18: replay at the end of a war
 - The end-of-war report now has a small map that replays who held each hex, round by round. Press play, or drag the slider to any round.
 - Older saved wars have no replay, because the rounds before this change were not recorded.
