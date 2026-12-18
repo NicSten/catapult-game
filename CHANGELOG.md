@@ -1,7 +1,8 @@
 # Changelog
 
-## 2026-12-18: fix for starting a new war mid-turn
+## 2026-12-18: keyboard play and a mid-turn fix
 
+- The map can be played from the keyboard: Tab to the map, arrow keys move between hexes, Enter or Space selects and gives orders, u undoes.
 - Starting a new war while the computer was still moving let the old turn carry on into the new war, moving Ember's pieces there. The old turn now stops as soon as a new war begins.
 
 ## 2026-12-18: fire pots

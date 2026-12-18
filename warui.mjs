@@ -140,7 +140,7 @@ function drawBoard(){
  for(const h of hexes){
   const c=A.corners(h.q,h.r)
   const own=h.owner!=null?`<polygon points="${A.pts(A.corners(h.q,h.r,3))}" fill="none" stroke="${A.FACTION[h.owner]}" stroke-width="${h.town?4:2.5}" opacity="${h.town?.85:.5}"/>`:''
-  body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
+  body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" tabindex="0" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
  }
  let units=''
  for(const h of hexes){const here=W.unitsAt(s,h.q,h.r);if(here.length)units+=A.tokens(h,here)}
@@ -501,6 +501,15 @@ $('#logbtn').onclick=()=>{
  $('#log').showModal()
 }
 document.addEventListener('keydown',e=>{if((e.key==='u'||((e.ctrlKey||e.metaKey)&&e.key==='z'))&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea')){e.preventDefault();$('#undo').click()}})
+// Keyboard: Enter or Space on a focused hex acts like a click; arrow keys move focus to the neighbouring hex.
+$('#board').addEventListener('keydown',e=>{
+ const g=e.target.closest?.('.hex');if(!g)return
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}));const k=g.dataset.k;requestAnimationFrame(()=>document.querySelector(`.hex[data-k="${k}"]`)?.focus());return}
+ const d={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!d)return
+ e.preventDefault()
+ const [q,r]=W.parse(g.dataset.k),[nq,nr]=[q+d[0],r+d[1]]
+ if(W.inBoard(nq,nr))document.querySelector(`.hex[data-k="${nq},${nr}"]`)?.focus()
+})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiming&&!$('#aim').open){aiming=null;render()}})
 
 if(load()){
