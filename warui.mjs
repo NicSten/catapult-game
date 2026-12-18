@@ -151,11 +151,9 @@ const NEWS_VERSION='2026-12-18e',NEWSKEY='rival-keeps-seen'
 const NEWS=[
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'A firing range under New war, to practise your aim without touching your war.',
- 'Weather: some rounds bring calm, gale, fog, mud or a harvest.',
  "Today's war: one shared map a day, with your best result, a streak, and a result to share.",
  'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
  'The Overlord, a general for experts, and tempers that change how each general fights.',
- 'A recap of Ember\'s turn, a gold chart at the end, Rematch, and a fast setting for Ember\'s turns.'
 ]
 function whatsNew(){
  if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return

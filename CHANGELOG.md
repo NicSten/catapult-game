@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: small fixes
+- The gold chart's Blue and Ember labels have a light outline, so a line running under them no longer makes them hard to read.
+- The What's new card lists the five newest things, not seven.
+
 ## 2026-12-18: a tip after a defeat
 - Losing to the computer now ends with one tip drawn from how the war went: stones that mostly missed, fewer troops mustered than Ember, a stormed keep, or fewer towns held.
 
