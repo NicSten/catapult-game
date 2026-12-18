@@ -85,7 +85,7 @@ function campaignEnd(w){
  if(last){
   localStorage.removeItem(CAMPKEY)
   $('#passok').textContent='New war'
-  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
+  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
   return '<p><b>The Border Campaign is won.</b> Ember is beaten in all five wars. Boons you carried: '+boonList(c.boons)+'.</p>'
  }
  const next={chapter:c.chapter+1,boons:c.boons,pick:boonChoices(c.chapter,c.boons)}
@@ -585,6 +585,9 @@ function noteResult(w){
 }
 function victory(){
  const w=s.winner
+ const again=!camp&&s.map==='wild'&&s.mapSeed!=null&&mode
+ $('#passalt').hidden=!again
+ $('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='wild';sharedSeed=s.mapSeed;newWar(again)}
  noteResult(w)
  $('#passok').hidden=false
  sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
@@ -596,7 +599,7 @@ function victory(){
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
   ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
- $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
+ $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
@@ -618,6 +621,7 @@ $('#turn').addEventListener('click',async e=>{
  }catch(err){if(err?.name!=='AbortError')toast('Copy this link: '+url,6000)}
 })
 
+$('#pass').addEventListener('close',()=>$('#passalt').hidden=true)
 // ---------- Menus ----------
 $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
 const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
