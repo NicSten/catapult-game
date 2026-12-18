@@ -1,6 +1,6 @@
 # Changelog
 
-## Phones held sideways
+## 2026-12-18: phones held sideways
 - Turning a phone on its side now puts the map and the orders side by side, each sized to fit the screen, so you no longer scroll past a map taller than the screen.
 
 ## 2026-12-18: small fixes
