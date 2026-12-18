@@ -77,3 +77,12 @@ s=W.newGame(5)
 for(let i=0;i<2*W.ROUND_LIMIT;i++)W.endTurn(s)
 assert.equal(s.winner,-1)
 console.log('War rules passed')
+
+// War statistics add up.
+{
+ const t=W.newGame(77)
+ W.buy(t,'foot',-5,5)
+ assert.equal(t.stats.bought[0],1)
+ assert.equal(t.stats.shots[0],0)
+ console.log('Stats passed')
+}

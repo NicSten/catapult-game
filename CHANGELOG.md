@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-18: tips for a first war and a war summary
+
+- First-war tips: a short tip card in the side panel walks a new player through selecting the keep, marching, firing a catapult, mustering troops, how to win, and walling forward towns. Each tip goes away once you've done the thing or press Got it, and No more tips turns them off for good.
+- The end-of-war screen now has a summary for both sides: catapult hits out of shots, battles won, towns taken, troops mustered and lost, gold per turn at the end, and rounds fought.
+- The rules engine keeps these counts in the saved war, and war-test.mjs checks them.
+
 ## 2026-12-18: battle reports and sound
 
 - Every battle now opens a battle report that rolls out round by round. Each die shows its roll and the unit that threw it, filled in when it hits, with the hits for each side under it. Skip jumps to the result. The computer's attacks on you get the same report, so you can see how your keep fell or held.

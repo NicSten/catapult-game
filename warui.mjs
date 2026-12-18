@@ -38,6 +38,33 @@ function newWar(m){
 const human=()=>mode==='local'||s.player===0
 const side=p=>W.SIDES[p]
 
+// ---------- Tips for a first war ----------
+const TIPKEY='rival-keeps-tips'
+let tipsSeen=JSON.parse(localStorage.getItem(TIPKEY)||'{}'),tipNow=null,aimOpened=false
+const myKeepName=()=>side(mode==='local'?s.player:0)+' Keep'
+const TIPS=[
+ {id:'keep',when:()=>!sel,done:()=>!!sel,text:()=>'Click '+myKeepName()+' to see your troops. Blue starts in the lower left, Ember in the upper right.'},
+ {id:'march',when:()=>sel&&chosen.size,done:()=>s.units.some(u=>u.owner===s.player&&u.moved&&!u.fired),text:()=>'Golden hexes show where the selected troops can march, red dashed hexes are battles. Tap a unit chip to leave it behind.'},
+ {id:'fire',when:()=>!!document.querySelector('[data-fire]'),done:()=>aimOpened,text:()=>'This catapult can fire this turn. Press Fire catapult, then click a ringed hex to aim at it.'},
+ {id:'muster',when:()=>s.gold[s.player]>=3,done:()=>s.stats?.bought[s.player]>0,text:()=>'Spend gold under Muster troops. New troops appear at your keep and can act next turn.'},
+ {id:'goal',when:()=>s.round>=2,done:()=>false,text:()=>'Every town you hold pays gold each turn. Take the enemy keep to win, or hold the richer lands when round 15 ends.'},
+ {id:'wall',when:()=>s.round>=3&&s.gold[s.player]>=W.FORT_COST,done:()=>false,text:()=>'Walls on a town (4 gold) let you muster troops there, close to the front, and help it hold.'}
+]
+function coach(){
+ const box=$('#coach')
+ tipNow=null
+ if(!tipsSeen.off&&human()&&!busy&&s.winner===null)for(const t of TIPS){
+  if(tipsSeen[t.id])continue
+  if(t.done()){tipsSeen[t.id]=1;continue}
+  if(t.when()){tipNow=t;break}
+ }
+ localStorage.setItem(TIPKEY,JSON.stringify(tipsSeen))
+ box.hidden=!tipNow
+ if(tipNow)$('#coachtext').textContent=tipNow.text()
+}
+$('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
+$('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
+
 // ---------- Board ----------
 const allHexes=()=>Object.values(s.hexes)
 function fullBox(){
@@ -186,7 +213,7 @@ function drawShop(){
  $('#musterat').textContent=at?'New troops arrive at '+W.hexAt(s,...at).town.name+'. Select a walled town to send them there.':'No keep or walled town to muster at.'
  $('#shop').innerHTML=Object.entries(W.UNITS).map(([t,u])=>`<button data-buy="${t}" ${!human()||busy||!at||s.gold[p]<u.cost||s.winner!==null?'disabled':''}>${A.unitIcon(t,p)}<span>${u.name}<br><small class="muted">move ${u.move} · ${u.att?'attack '+u.att+' · ':''}defend ${u.def}</small></span><b>${u.cost} ⛁</b></button>`).join('')
 }
-function render(){drawBoard();drawPanel()}
+function render(){drawBoard();drawPanel();coach()}
 
 let toastTimer
 function toast(text,ms=2600){
@@ -350,6 +377,7 @@ function aimText(){
 }
 $('#angle').oninput=aimText;$('#power').oninput=aimText
 function openAim(u,to){
+ aimOpened=true
  const from=[u.q,u.r]
  aimState={u,to,length:W.euclid(from,to),tail:W.tailwind(s,from,to)}
  const h=W.hexAt(s,...to)
@@ -423,7 +451,12 @@ function victory(){
  const w=s.winner
  sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
  $('#passtitle').textContent=w<0?'A draw':mode==='local'?side(w)+' wins the war!':w===0?'Victory!':'Defeat'
- $('#passbody').textContent=lastLog()
+ const st=s.stats
+ const row=(label,k,f=v=>v)=>`<tr><td>${label}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`
+ $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
+  ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
+  ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
+  ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';$('#modes').showModal()}
  $('#pass').showModal()

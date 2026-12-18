@@ -58,7 +58,7 @@ export function newGame(seed=Date.now()){
  CAPITALS.forEach(([q,r],side)=>{
   Object.assign(hexes[key(q,r)],{terrain:'plain',town:{name:SIDES[side]+' Keep',value:6,capital:side},owner:side,walls:3})
  })
- const s={round:1,player:0,gold:[0,13],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0}
+ const s={round:1,player:0,gold:[0,13],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats()}
  for(const side of [0,1]){
   const m=side?-1:1
   const place=(type,q,r)=>addUnit(s,type,side,q*m,r*m,false)
@@ -132,6 +132,7 @@ export function buy(s,type,q,r){
  if(s.winner!==null||cost==null||s.gold[p]<cost)throw Error('Cannot afford')
  if(!musterPoints(s,p).some(([a,b])=>a===q&&b===r))throw Error('Units muster at your keep or a walled town')
  s.gold[p]-=cost
+ stat(s,'bought',p)
  log(s,SIDES[p]+' musters '+UNITS[type].name+' at '+hexAt(s,q,r).town.name)
  return addUnit(s,type,p,q,r,true)
 }
@@ -174,12 +175,14 @@ export function reachable(s,q,r,ids){
  return out
 }
 
+function newStats(){return {shots:[0,0],hits:[0,0],battles:[0,0],won:[0,0],towns:[0,0],lost:[0,0],bought:[0,0]}}
+const stat=(s,k,p,n=1)=>{(s.stats??=newStats())[k][p]+=n}
 function capture(s,q,r,p){
  const h=hexAt(s,q,r)
  if(h.owner===p)return
  const prev=h.owner
  h.owner=p
- if(h.town)log(s,SIDES[p]+' takes '+h.town.name)
+ if(h.town){log(s,SIDES[p]+' takes '+h.town.name);stat(s,'towns',p)}
  if(h.town&&h.town.capital===1-p&&prev!==p){
   s.winner=p
   log(s,SIDES[p]+' captures the enemy keep and wins the war!')
@@ -230,7 +233,9 @@ export function move(s,q,r,ids,to){
  const result=battle(movers,defenders,defenseBonus(s,tq,tr),()=>d6(s))
  const dead=new Set([...movers,...defenders].map(u=>u.id))
  for(const u of [...result.attackers,...result.defenders])dead.delete(u.id)
+ for(const u of [...movers,...defenders])if(dead.has(u.id))stat(s,'lost',u.owner)
  s.units=s.units.filter(u=>!dead.has(u.id))
+ stat(s,'battles',p);if(result.won)stat(s,'won',p)
  const place=h.town?h.town.name:TERRAIN[h.terrain].name.toLowerCase()
  if(result.won){
   for(const u of result.attackers){u.q=tq;u.r=tr}
@@ -278,6 +283,7 @@ export function fire(s,id,to,angle,power){
  const [lq,lr]=landing(from,to,length)
  u.fired=u.moved=true
  s.shots++
+ stat(s,'shots',s.player)
  const shot={from,to,angle,power,length,land:[lq,lr],effect:'miss'}
  if(!inBoard(lq,lr)){shot.effect='off';log(s,SIDES[s.player]+' catapult overshoots the map');return shot}
  const h=hexAt(s,lq,lr),here=unitsAt(s,lq,lr)
@@ -293,6 +299,8 @@ export function fire(s,id,to,angle,power){
   log(s,SIDES[s.player]+' catapult crushes '+(victim.owner===s.player?'its own ':'')+UNITS[victim.type].name.toLowerCase()+' at '+place)
  }else log(s,SIDES[s.player]+' catapult hits empty '+place)
  shot.hit=lq===to[0]&&lr===to[1]
+ if(shot.hit&&shot.effect!=='miss')stat(s,'hits',s.player)
+ if(shot.victim)stat(s,'lost',shot.victim.owner)
  return shot
 }
 // The angle-and-power pair that lands exactly on a target. Used by the computer and the tests.
