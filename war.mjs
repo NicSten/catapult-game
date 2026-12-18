@@ -45,20 +45,47 @@ const TOWNS=[
 ]
 export const CAPITALS=[[-5,5],[5,-5]]
 
-export function newGame(seed=Date.now(),emberGold=13){
+// A fresh map for each war: the same towns and keeps, with forests, hills, mountains and lakes scattered at random
+// on Blue's half and mirrored for Ember. Every open hex stays reachable and no town is boxed in.
+function wildFeatures(seed){
+ let x=(seed^0x9e3779b9)>>>0||1
+ const rnd=()=>{x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}
+ const fixed=new Set([...TOWNS.flatMap(([q,r])=>[key(q,r),key(-q,-r)]),key(0,0),...CAPITALS.flatMap(([q,r])=>[key(q,r),...neighbors(q,r).map(([a,b])=>key(a,b))])])
+ const half=[]
+ for(let q=-RADIUS;q<=RADIUS;q++)for(let r=-RADIUS;r<=RADIUS;r++)if(inBoard(q,r)&&(r>0||(r===0&&q<0))&&!fixed.has(key(q,r))&&!fixed.has(key(-q,-r)))half.push([q,r])
+ for(let attempt=0;attempt<200;attempt++){
+  const pool=[...half],pick=()=>pool.splice(Math.floor(rnd()*pool.length),1)[0]
+  const f={forest:[],hills:[],mountain:[],lake:[]}
+  const counts={forest:5+Math.floor(rnd()*3),hills:3+Math.floor(rnd()*3),mountain:2+Math.floor(rnd()*3),lake:2+Math.floor(rnd()*3)}
+  for(const [t,n] of Object.entries(counts))for(let i=0;i<n;i++)f[t].push(pick())
+  const blocked=new Set([...f.mountain,...f.lake].flatMap(([q,r])=>[key(q,r),key(-q,-r)]))
+  const open=[]
+  for(let q=-RADIUS;q<=RADIUS;q++)for(let r=-RADIUS;r<=RADIUS;r++)if(inBoard(q,r)&&!blocked.has(key(q,r)))open.push(key(q,r))
+  const seen=new Set([open[0]]),queue=[parse(open[0])]
+  while(queue.length){const [q,r]=queue.shift();for(const [a,b] of neighbors(q,r)){const k=key(a,b);if(!blocked.has(k)&&!seen.has(k)){seen.add(k);queue.push([a,b])}}}
+  if(seen.size!==open.length)continue
+  const towns=[...TOWNS.map(([q,r])=>[q,r]),[0,0]]
+  if(towns.some(([q,r])=>neighbors(q,r).filter(([a,b])=>!blocked.has(key(a,b))).length<3))continue
+  return f
+ }
+ return FEATURES
+}
+
+export function newGame(seed=Date.now(),emberGold=13,map='classic'){
  const hexes={}
  for(let q=-RADIUS;q<=RADIUS;q++)for(let r=-RADIUS;r<=RADIUS;r++){
   if(inBoard(q,r))hexes[key(q,r)]={q,r,terrain:'plain',town:null,owner:null,walls:0}
  }
  const both=(q,r,f)=>{f(hexes[key(q,r)],0);f(hexes[key(-q,-r)],1)}
- for(const [terrain,list] of Object.entries(FEATURES))for(const [q,r] of list)both(q,r,h=>h.terrain=terrain)
+ const features=map==='wild'?wildFeatures(seed>>>0):FEATURES
+ for(const [terrain,list] of Object.entries(features))for(const [q,r] of list)both(q,r,h=>h.terrain=terrain)
  for(const [q,r,a,b,value] of TOWNS)both(q,r,(h,side)=>{h.terrain='plain';h.town={name:side?b:a,value}})
  hexes['0,0'].town={name:'Crown Crossing',value:4}
  hexes['0,0'].terrain='plain'
  CAPITALS.forEach(([q,r],side)=>{
   Object.assign(hexes[key(q,r)],{terrain:'plain',town:{name:SIDES[side]+' Keep',value:6,capital:side},owner:side,walls:3})
  })
- const s={round:1,player:0,gold:[0,emberGold],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats()}
+ const s={round:1,player:0,gold:[0,emberGold],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats(),map}
  for(const side of [0,1]){
   const m=side?-1:1
   const place=(type,q,r)=>addUnit(s,type,side,q*m,r*m,false)

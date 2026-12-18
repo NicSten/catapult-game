@@ -18,7 +18,7 @@ header button,header .btn{background:transparent;color:#f1e2bc;border-color:#c9a
 main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:0 14px 14px;max-width:1400px;margin:auto}
 #board{position:relative;background:var(--paper);border:3px solid #1c120a;border-radius:10px;box-shadow:0 10px 30px #0008,inset 0 0 0 6px #d8c38f;overflow:hidden}
 #board svg{display:block;width:100%;height:auto;max-height:calc(100vh - 90px);margin:auto}
-#board{display:flex;align-items:center;justify-content:center}
+#board{display:flex;align-items:center;justify-content:center;align-self:start}
 aside{display:flex;flex-direction:column;gap:10px}
 .card{background:var(--paper);border:2px solid #1c120a;border-radius:8px;padding:10px 12px;box-shadow:0 4px 12px #0006,inset 0 0 0 3px #d8c38f}
 .card h2{margin:0 0 6px;font-size:17px;letter-spacing:.5px}
@@ -65,6 +65,7 @@ dialog{background:var(--paper);color:var(--ink);border:3px solid #1c120a;border-
 .coach{border-left:6px solid #c8962e;background:#fff6dc}
 .coachrow{display:flex;gap:8px;margin-top:8px}.coachrow button{padding:4px 10px;font-size:14px}
 table.stats{border-collapse:collapse;margin-top:10px;width:100%}table.stats td,table.stats th{padding:3px 8px;border-bottom:1px solid #3b2a1a22;text-align:right}table.stats td:first-child{text-align:left}
+.mapsel{display:flex;gap:8px;align-items:center;margin:0 0 10px}.mapsel select{flex:1;font:inherit;padding:6px;background:#f8f0da;border:1.5px solid #3b2a1a;border-radius:6px}
 dialog::backdrop{background:#120a04b0}
 dialog h2{margin-top:0}
 #aim{max-width:min(720px,96vw);width:720px}
@@ -111,6 +112,7 @@ dialog h2{margin-top:0}
 <dialog id="pass"><h2 id="passtitle"></h2><p id="passbody"></p><div class="dialog-actions"><button id="passok"><b>Take command</b></button></div></dialog>
 <dialog id="log"><h2>War log</h2><ol></ol><div class="dialog-actions"><button onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="modes"><h2>Start a new war</h2><p class="muted">This ends the war in progress.</p>
+<label class="mapsel">Map <select id="mapsel"><option value="classic">The Old Frontier · the same every war</option><option value="wild">Wild lands · new forests, hills and lakes every war</option></select></label>
 <button data-mode="squire">Against the Squire · gentle, wild aim</button>
 <button data-mode="captain">Against the Captain · steady, a fair fight</button>
 <button data-mode="warlord">Against the Warlord · sharp aim, hard to beat</button>
@@ -124,6 +126,7 @@ dialog h2{margin-top:0}
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops.</p>
+<p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides.</p>
 <p><b>Phone:</b> use + and − on the map to zoom, and drag to move around.</p>
 <p><b>The computer's turn:</b> tap the map while it moves to skip the pauses.</p>
 <p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>

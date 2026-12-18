@@ -33,7 +33,7 @@ function load(){
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
 function newWar(m){
- mode=m;s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
 }
@@ -171,7 +171,7 @@ function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
- $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}</span></div>
+ $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${s.map==='wild'?'Wild lands':'Old Frontier'}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
  $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div></div>`
@@ -470,6 +470,7 @@ $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
 const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
 $('#soundbtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('rival-keeps-sound',soundOn?'on':'off');soundLabel();sound('clash')}
 soundLabel()
+$('#mapsel').value=localStorage.getItem('rival-keeps-map')||'classic'
 $('#newgame').onclick=()=>$('#modes').showModal()
 $('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
 $('#howto').onclick=()=>$('#rules').showModal()

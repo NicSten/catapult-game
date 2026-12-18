@@ -86,3 +86,19 @@ console.log('War rules passed')
  assert.equal(t.stats.shots[0],0)
  console.log('Stats passed')
 }
+
+// Wild maps: mirrored, fully connected, and different from war to war.
+{
+ const sigs=new Set()
+ for(let seed=1;seed<=40;seed++){
+  const t=W.newGame(seed,5,'wild'),hs=Object.values(t.hexes)
+  for(const h of hs)assert.equal(h.terrain,t.hexes[W.key(-h.q,-h.r)].terrain)
+  const open=hs.filter(h=>W.TERRAIN[h.terrain].pass),seen=new Set([W.key(open[0].q,open[0].r)]),queue=[[open[0].q,open[0].r]]
+  while(queue.length){const [q,r]=queue.shift();for(const [a,b] of W.neighbors(q,r)){const k=W.key(a,b);if(!seen.has(k)&&W.TERRAIN[t.hexes[k].terrain].pass){seen.add(k);queue.push([a,b])}}}
+  assert.equal(seen.size,open.length)
+  for(const c of W.CAPITALS)assert.equal(t.hexes[W.key(...c)].terrain,'plain')
+  sigs.add(hs.map(h=>h.terrain[0]).join(''))
+ }
+ assert.ok(sigs.size>35)
+ console.log('Wild maps passed')
+}

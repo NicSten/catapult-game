@@ -8,7 +8,7 @@ To keep it as an app, open the link and install it. In Chrome or Edge on Windows
 
 The app now opens on **Siege War**, a strategy game on a hex map. Blue holds the lower left, Ember holds the upper right, and between them are ten towns and Crown Crossing. Each turn you collect gold from every town you hold, muster footmen, knights and catapults, march them across forests, hills and fields, and attack. Battles are dice rolls, and the game shows your chance of winning before you commit. Catapults don't fight in battles. You aim them yourself, setting angle and power against a wind that changes every turn, to knock down walls or crush troops from up to five hexes away. Take the enemy keep to win. If nobody has after 15 rounds, the side whose towns pay more gold wins.
 
-Open **New war** to play against the Squire (gentle, wild aim), the Captain (steady) or the Warlord (sharp aim, hard to beat), or with two players passing one device. Your first war is against the Captain. The war saves itself, so closing the page and coming back picks up where you left off. **How to play** has the full rules and unit table.
+Open **New war** to play against the Squire (gentle, wild aim), the Captain (steady) or the Warlord (sharp aim, hard to beat), or with two players passing one device. Your first war is against the Captain. Pick the Old Frontier map for the same ground every war, or Wild lands for new forests, hills and lakes each time. The war saves itself, so closing the page and coming back picks up where you left off. **How to play** has the full rules and unit table.
 
 The art is an inked parchment war map: watercolour hex washes, sepia ink symbols for forests, hills and towns, and painted wooden tokens for the armies.
 

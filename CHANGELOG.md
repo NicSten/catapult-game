@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18: wild maps
+
+- New war now offers two maps. The Old Frontier is the hand-made map, the same every war. Wild lands keeps the towns and keeps where they are but scatters 5 to 7 forests, 3 to 5 hills, 2 to 4 mountains and 2 to 4 lakes anew each war, mirrored so both sides get the same ground. Every open hex stays reachable, no town is boxed in, and the ground around each keep stays open.
+- The map you pick is remembered for the next war, and the side panel shows which map you're on.
+- On wild maps the stand-in player wins about half its wars against the Captain and about a third against the Warlord, a little easier than the Old Frontier. war-test.mjs checks 40 wild maps for symmetry, connection and variety.
+- The map no longer stretches to the height of the side panel, so the zoom buttons stay on screen.
+
 ## 2026-12-18: difficulty tuning
 
 - I measured difficulty with a stand-in player that plays like the Captain but aims a little worse, the way a person does at first. With Ember's old 13 starting gold it lost about 9 wars in 10 even to the Captain, because that gold was tuned for two Warlords.
