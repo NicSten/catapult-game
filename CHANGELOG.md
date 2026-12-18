@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: new app icon
+- The app icon now matches the parchment map: a catapult lobbing a stone at Ember's keep inside a parchment hex, in place of the old navy and gold one.
+
 ## 2026-12-18: share Today's war
 - After you win Today's war, Share your result copies a short line with the day, how many rounds it took, your catapult hits and troops lost, and a link to the game. On a phone it opens the share sheet.
 
