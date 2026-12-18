@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: finer aim
+- The aiming window has − and + buttons beside angle and power that step them by one, so a phone can set an exact throw. Hold a button to keep stepping.
+
 ## 2026-12-18: Ember's last moves
 - Troops now slide across the map when they march or win a battle, yours and the computer's (off when your device asks for reduced motion).
 - After the computer's turn, red arrows show each march and attack it made (solid for battles) and red rings mark where its catapults landed. They clear as soon as you act.

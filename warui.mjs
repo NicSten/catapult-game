@@ -467,6 +467,15 @@ function aimText(){
  drawAim()
 }
 $('#angle').oninput=aimText;$('#power').oninput=aimText
+// The − and + buttons step a slider by one, for fine aim on a phone. Hold to keep stepping.
+for(const b of document.querySelectorAll('[data-nudge]')){
+ let t=null
+ const step=()=>{const el=$('#'+b.dataset.nudge);el.value=+el.value+ +b.dataset.by;aimText()}
+ const stop=()=>{clearTimeout(t);clearInterval(t);t=null}
+ b.addEventListener('pointerdown',e=>{e.preventDefault();step();t=setTimeout(()=>t=setInterval(step,70),380)})
+ for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,stop)
+ b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();step()}})
+}
 function openAim(u,to){
  aimOpened=true
  const from=[u.q,u.r]
