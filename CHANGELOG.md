@@ -4,6 +4,7 @@
 - Footmen and knights who win an attack become veterans. A gold star marks them on the map and in the hex panel. Veterans get +1 on defence rolls, and in a battle they fall after fresh troops of their kind.
 - Only attackers earn it, so a stack that holds a walled town does not grow stronger every turn. In tests, the Warlord and the campaigns stayed about as hard as before.
 - The Veteran knights boon now gives a veteran knight.
+- The first time you have a veteran, a short tip explains the gold star.
 - Battle reports now show each die's target as it was in that battle.
 - The battle report says when your troops become veterans, the end-of-war table counts veterans earned, and the computer now weighs veterans a little higher when it picks catapult targets.
 

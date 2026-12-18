@@ -128,6 +128,7 @@ const TIPS=[
  {id:'march',when:()=>sel&&chosen.size,done:()=>s.units.some(u=>u.owner===s.player&&u.moved&&!u.fired),text:()=>'Golden hexes show where the selected troops can march, red dashed hexes are battles. Tap a unit chip to leave it behind.'},
  {id:'fire',when:()=>!!document.querySelector('[data-fire]'),done:()=>aimOpened,text:()=>'This catapult can fire this turn. Press Fire catapult, then click a ringed hex to aim at it.'},
  {id:'muster',when:()=>s.gold[s.player]>=3,done:()=>s.stats?.bought[s.player]>0,text:()=>'Spend gold under Muster troops. New troops appear at your keep and can act next turn.'},
+ {id:'vet',when:()=>s.units.some(u=>u.owner===s.player&&u.vet),done:()=>false,text:()=>'The gold star marks veterans: footmen and knights who won an attack. They get +1 on defence, so they are good at holding the towns they took.'},
  {id:'goal',when:()=>s.round>=2,done:()=>false,text:()=>'Every town you hold pays gold each turn. Take the enemy keep to win, or hold the richer lands when round 15 ends.'},
  {id:'wall',when:()=>s.round>=3&&s.gold[s.player]>=W.FORT_COST,done:()=>false,text:()=>'Walls on a town (4 gold) let you muster troops there, close to the front, and help it hold.'}
 ]
