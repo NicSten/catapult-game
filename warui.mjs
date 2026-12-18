@@ -38,7 +38,9 @@ function newWar(m){
  undo=[];busy=false;hurry=true
  if(m==='campaign')return startChapter()
  camp=null
- mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+ mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map)
+ const seed=map==='wild'&&sharedSeed!=null?sharedSeed:(Math.random()*2**32)>>>0;sharedSeed=null;$('#sharednote').hidden=true
+ s=W.newGame(seed,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
 }
@@ -245,7 +247,7 @@ function drawPanel(){
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
  const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.map==='wild'?'Wild lands':'Old Frontier'
- $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}</span></div>
+ $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
  $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div></div>`
@@ -589,6 +591,22 @@ function victory(){
  localStorage.removeItem(SAVE)
 }
 
+// ---------- Sharing a Wild lands map ----------
+// A link with ?wild=<number> offers a new war on that same map. The dice still differ, because they follow the moves.
+let sharedSeed=null
+{
+ const q=new URLSearchParams(location.search).get('wild')
+ if(q&&/^\d{1,10}$/.test(q)&&+q<2**32){sharedSeed=+q;history.replaceState(null,'',location.pathname)}
+}
+$('#turn').addEventListener('click',async e=>{
+ if(e.target.id!=='sharemap')return
+ const url=location.origin+location.pathname+'?wild='+s.mapSeed
+ try{
+  if(navigator.share&&matchMedia('(pointer: coarse)').matches)await navigator.share({title:'Rival Keeps map',text:'Try this Wild lands map in Rival Keeps',url})
+  else{await navigator.clipboard.writeText(url);toast('Link copied. It opens this same map for a new war.')}
+ }catch(err){if(err?.name!=='AbortError')toast('Copy this link: '+url,6000)}
+})
+
 // ---------- Menus ----------
 $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
 const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
@@ -625,8 +643,15 @@ $('#board').addEventListener('keydown',e=>{
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiming&&!$('#aim').open){aiming=null;render()}})
 
+const shared=sharedSeed;sharedSeed=null
 if(load()){
  render()
  if(!human())cpuTurn()
  else toast('Welcome back. Your war is where you left it.')
 }else newWar('captain')
+if(shared!=null){
+ sharedSeed=shared
+ $('#mapsel').value='wild'
+ $('#sharednote').hidden=false
+ campLabel();$('#modes').showModal()
+}

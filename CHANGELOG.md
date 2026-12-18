@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: share a map
+- In a Wild lands war, Share map copies a link (or opens the phone's share sheet). Whoever opens it gets the New war menu set to that same map, to play against any opponent. The dice still follow each player's own moves.
+
 ## 2026-12-18: finer aim
 - The aiming window has − and + buttons beside angle and power that step them by one, so a phone can set an exact throw. Hold a button to keep stepping.
 

@@ -85,6 +85,8 @@ dialog h2{margin-top:0}
 [hidden]{display:none!important}
 #modes .rec{float:right;color:#6b5a3e;font-size:13px;margin-left:8px}#modes .rec:empty{display:none}
 .mapsel select{min-width:0}
+button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
+.sharednote{background:#f3e1a8;border:1px solid #b39d6c;border-radius:6px;padding:6px 10px}
 #modes button.linkish{width:auto;margin:-4px 0 8px;padding:2px 8px;font-size:13px}
 .boons{display:grid;gap:8px;margin-top:8px}.boons button{text-align:left}
 .rules p{margin:.5em 0}.rules table{border-collapse:collapse;font-size:14px}.rules td,.rules th{border:1px solid #b39d6c;padding:3px 7px}
@@ -126,6 +128,7 @@ dialog h2{margin-top:0}
 <button data-mode="campaign" id="campbtn"><b>Border campaign</b></button>
 <button id="camprestart" class="linkish" hidden>Start the campaign over</button>
 <p class="muted">Or a single war:</p>
+<p id="sharednote" class="sharednote" hidden>This link shares a Wild lands map. Pick an opponent below to play on it.</p>
 <label class="mapsel">Map <select id="mapsel"><option value="classic">The Old Frontier · the same every war</option><option value="wild">Wild lands · new forests, hills and lakes every war</option></select></label>
 <button data-mode="squire">Against the Squire · gentle, wild aim</button>
 <button data-mode="captain">Against the Captain · steady, a fair fight</button>
@@ -144,7 +147,7 @@ dialog h2{margin-top:0}
 <p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
 <p><b>Keyboard:</b> Tab to the map, move between hexes with the arrow keys, and press Enter or Space to select or give an order.</p>
 <p><b>Undo:</b> marches, purchases and walls can be taken back with Undo (or the u key) until you roll a battle or fire a catapult.</p>
-<p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides.</p>
+<p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides. In a Wild lands war, Share map gives you a link that opens the same map for someone else.</p>
 <p><b>Phone:</b> use + and − on the map to zoom, and drag to move around. When aiming, − and + beside angle and power step them by one.</p>
 <p><b>The computer's turn:</b> tap the map while it moves to skip the pauses.</p>
 <p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>

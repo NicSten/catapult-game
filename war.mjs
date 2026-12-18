@@ -86,7 +86,7 @@ export function newGame(seed=Date.now(),emberGold=13,map='classic'){
  CAPITALS.forEach(([q,r],side)=>{
   Object.assign(hexes[key(q,r)],{terrain:'plain',town:{name:SIDES[side]+' Keep',value:6,capital:side},owner:side,walls:3})
  })
- const s={round:1,player:0,gold:[0,emberGold],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats(),map}
+ const s={round:1,player:0,gold:[0,emberGold],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,mapSeed:seed>>>0,wind:null,shots:0,stats:newStats(),map}
  for(const side of [0,1]){
   const m=side?-1:1
   const place=(type,q,r)=>addUnit(s,type,side,q*m,r*m,false)
