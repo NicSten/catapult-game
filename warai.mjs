@@ -23,11 +23,11 @@ const hasEnemy=(s,q,r,p)=>W.occupant(s,q,r)===1-p
 // Attack strength the enemy could bring to a hex next turn: units within two steps, knights count more.
 function threat(s,q,r,p){
  return s.units.filter(u=>u.owner===1-p&&u.type!=='catapult'&&W.dist([u.q,u.r],[q,r])<=UNITS_MOVE[u.type]+1)
-  .reduce((n,u)=>n+W.UNITS[u.type].att,0)
+  .reduce((n,u)=>n+W.attOf(u),0)
 }
 const UNITS_MOVE={foot:1,knight:2,catapult:1}
 function guardStrength(s,q,r,p){
- return W.unitsAt(s,q,r).filter(u=>u.owner===p).reduce((n,u)=>n+Math.min(5,W.UNITS[u.type].def+W.defenseBonus(s,q,r)),0)
+ return W.unitsAt(s,q,r).filter(u=>u.owner===p).reduce((n,u)=>n+Math.min(5,W.defOf(u)+W.defenseBonus(s,q,r)),0)
 }
 const capOf=p=>W.CAPITALS[p]
 
@@ -150,9 +150,9 @@ export function nextAction(s,level='warlord'){
    if(atHome){
     // Leave enough defenders at the keep.
     const keepers=W.unitsAt(s,q,r).filter(u=>u.owner===p&&!ids.includes(u.id))
-    let held=keepers.reduce((n,u)=>n+W.UNITS[u.type].def+1,0)
-    const sorted=[...g].sort((a,b)=>W.UNITS[a.type].def-W.UNITS[b.type].def)
-    while(held<need&&sorted.length){const u=sorted.pop();held+=W.UNITS[u.type].def+1;ids=ids.filter(i=>i!==u.id)}
+    let held=keepers.reduce((n,u)=>n+W.defOf(u)+1,0)
+    const sorted=[...g].sort((a,b)=>W.defOf(a)-W.defOf(b))
+    while(held<need&&sorted.length){const u=sorted.pop();held+=W.defOf(u)+1;ids=ids.filter(i=>i!==u.id)}
     if(!ids.length)continue
    }
    const reach=W.reachable(s,q,r,ids)
@@ -179,8 +179,8 @@ export function nextAction(s,level='warlord'){
   if(q===myCap[0]&&r===myCap[1]){
    let held=0
    const keep=[]
-   for(const u of [...list].sort((a,b)=>W.UNITS[b.type].def-W.UNITS[a.type].def||(a.type==='foot'?-1:1))){
-    if(held<need||(level!=='squire'&&held===0&&threat(s,q,r,p)>0)){keep.push(u.id);held+=W.UNITS[u.type].def+1}
+   for(const u of [...list].sort((a,b)=>W.defOf(b)-W.defOf(a)||(a.type==='foot'?-1:1))){
+    if(held<need||(level!=='squire'&&held===0&&threat(s,q,r,p)>0)){keep.push(u.id);held+=W.defOf(u)+1}
    }
    movable=list.filter(u=>!keep.includes(u.id))
   }

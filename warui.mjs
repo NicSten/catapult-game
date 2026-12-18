@@ -147,13 +147,13 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18g',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18h',NEWSKEY='rival-keeps-seen'
 const NEWS=[
+ 'Veterans: footmen and knights who win an attack earn a gold star and +1 on defence.',
  "Ember's general now speaks up now and then after its turn, when a town falls or its stones land.",
  'Each war now ends with a replay: a small map that shows who held what, round by round.',
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'A firing range under New war, to practise your aim without touching your war.',
- "Today's war: one shared map a day, with your best result, a streak, and a result to share.",
 ]
 function whatsNew(){
  if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return
@@ -336,7 +336,7 @@ function drawInfo(){
   html+='<div class="units">'+here.map(u=>{
    const spent=u.moved
    const on=chosen.has(u.id)
-   return `<button class="chip${spent?' spent':''}" data-unit="${u.id}" aria-pressed="${mine&&!spent?on:false}" ${!mine||spent?'disabled':''} title="${W.UNITS[u.type].name}${spent?' (done this turn)':''}">${A.unitIcon(u.type,u.owner)}${W.UNITS[u.type].name}</button>`
+   return `<button class="chip${spent?' spent':''}" data-unit="${u.id}" aria-pressed="${mine&&!spent?on:false}" ${!mine||spent?'disabled':''} title="${u.vet?'Veteran '+W.UNITS[u.type].name.toLowerCase()+', +1 on battle rolls':W.UNITS[u.type].name}${spent?' (done this turn)':''}">${A.unitIcon(u.type,u.owner)}${u.vet?'<span class="vet" aria-hidden="true">★</span>':''}${W.UNITS[u.type].name}${u.vet?'<span class="sr"> (veteran)</span>':''}</button>`
   }).join('')+'</div>'
   if(mine){
    const acts=[]
@@ -442,8 +442,8 @@ function showBattle(b,att,def,bonus,to){
   $('#brounds').innerHTML='';$('#bresult').textContent=''
   const rows=b.rounds.map((r,i)=>{
    const die=(d,u,need,p)=>`<span class="die side${p} ${d<=need?'hit':''}" title="${W.UNITS[u.type].name}: hits on ${need} or less">${d}<small>${SHORT[u.type]}</small></span>`
-   const html=`<div class="bround"><span class="who">Round ${i+1}<br>${side(ap)}</span><div class="dice">${r.aRolls.map((d,j)=>die(d,A[j],W.UNITS[A[j].type].att,ap)).join('')}</div>
-    <span class="who">${side(dp)}</span><div class="dice">${r.dRolls.map((d,j)=>die(d,D[j],Math.min(5,W.UNITS[D[j].type].def+(r.bonus??bonus)),dp)).join('')}</div>
+   const html=`<div class="bround"><span class="who">Round ${i+1}<br>${side(ap)}</span><div class="dice">${r.aRolls.map((d,j)=>die(d,A[j],r.aNeed?.[j]??W.UNITS[A[j].type].att,ap)).join('')}</div>
+    <span class="who">${side(dp)}</span><div class="dice">${r.dRolls.map((d,j)=>die(d,D[j],r.dNeed?.[j]??Math.min(5,W.UNITS[D[j].type].def+(r.bonus??bonus)),dp)).join('')}</div>
     <span></span><span class="muted">${r.bonus!=null&&r.bonus<bonus&&!(i&&b.rounds[i-1].bonus<bonus)?'The ram breaks the gate, so the walls give no cover. ':''}${i&&r.bonus===bonus&&b.rounds[i-1].bonus<bonus?'The ram is gone, so the walls count again. ':''}${r.aHits} hit${r.aHits===1?'':'s'} for ${side(ap)}, ${r.dHits} for ${side(dp)}</span></div>`
    D=D.slice(r.aHits);A=A.slice(r.dHits)
    return html
@@ -474,7 +474,8 @@ function askAttack(to){
  $('#confirm').showModal()
  $('#cyes').onclick=()=>{
   $('#confirm').close()
-  const att=s.units.filter(u=>ids.includes(u.id)),def=W.unitsAt(s,...to),bonus=W.defenseBonus(s,...to)
+  // Copies, because the battle can make some of them veterans afterwards.
+  const att=s.units.filter(u=>ids.includes(u.id)).map(u=>({...u})),def=W.unitsAt(s,...to).map(u=>({...u})),bonus=W.defenseBonus(s,...to)
   setSlide([sel.q,sel.r],to)
   const res=W.move(s,sel.q,sel.r,ids,to)
   undo=[]
@@ -741,7 +742,7 @@ async function cpuTurn(){
   if(!a)break
   const big=a.kind==='fire'||(a.kind==='move'&&W.unitsAt(s,a.to[0],a.to[1]).some(u=>u.owner!==s.player))
   if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280);if(s!==game)return}
-  const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
+  const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)).map(u=>({...u})),def:W.unitsAt(s,...a.to).map(u=>({...u})),bonus:W.defenseBonus(s,...a.to)}:null
   if(a.kind==='move')setSlide(a.from,a.to)
   const res=apply(s,a)
   if(a.kind==='move')trail.push({from:a.from,to:a.to,battle:big})

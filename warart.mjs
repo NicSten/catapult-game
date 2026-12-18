@@ -71,6 +71,8 @@ export function wallsArt(h){
  return `<g transform="translate(${x-SIZE*.62} ${y-SIZE*.42})"><rect x="-1" y="-7" width="${6*h.walls+2}" height="9" rx="2" fill="#efe2c0" stroke="${INK}"/>${Array.from({length:h.walls},(_,i)=>`<rect x="${1+6*i}" y="-5" width="4" height="5" fill="#8f8170" stroke="${INK}" stroke-width=".6"/>`).join('')}</g>`
 }
 
+// A five-pointed star, for stacks that hold veterans.
+const star=(x,y,r)=>'M'+[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,d=i%2?r*.45:r;return (x+d*Math.cos(a)).toFixed(1)+' '+(y+d*Math.sin(a)).toFixed(1)}).join('L')+'Z'
 export function tokens(h,units){
  if(!units.length)return ''
  const [x,y]=center(h.q,h.r)
@@ -83,6 +85,7 @@ export function tokens(h,units){
   return `<g class="token${fresh?'':' spent'}"><ellipse cx="${cx+1}" cy="${cy+3}" rx="11" ry="10" fill="#000" opacity=".25"/>
   <circle cx="${cx}" cy="${cy}" r="11" fill="${FACTION[owner]}" stroke="#2a1a0c" stroke-width="1.6"/><circle cx="${cx}" cy="${cy}" r="11" fill="url(#wood)"/>
   <use href="#g-${t}" x="${cx-8}" y="${cy-8}" width="16" height="16"/>
+  ${l.some(u=>u.vet)?`<path d="${star(cx-9,cy+9,5.5)}" fill="#e8c25a" stroke="#2a1a0c" stroke-width="1" class="vetstar"/>`:''}
   ${l.length>1?`<circle cx="${cx+9}" cy="${cy-9}" r="6.5" fill="#f4e7c4" stroke="#2a1a0c"/><text x="${cx+9}" y="${cy-6.2}" class="count">${l.length}</text>`:''}</g>`
  }).join('')
 }

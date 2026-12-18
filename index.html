@@ -100,7 +100,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 #board svg{touch-action:pinch-zoom}
 #board.zoomed svg{touch-action:none;cursor:grab}
 #aim.practice .ammo{display:none}
-.voice{margin:6px 0 0;padding:5px 8px;border-left:3px solid var(--ember);background:#b23a2410;font-style:italic;font-size:14px}.voice b{font-style:normal}.lesson{background:#f3e7c4;border-left:4px solid #b8892e;padding:6px 10px;border-radius:4px}
+.chip .vet{color:#b8860b;margin-right:2px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.voice{margin:6px 0 0;padding:5px 8px;border-left:3px solid var(--ember);background:#b23a2410;font-style:italic;font-size:14px}.voice b{font-style:normal}.lesson{background:#f3e7c4;border-left:4px solid #b8892e;padding:6px 10px;border-radius:4px}
 @media(max-width:600px){#toast{font-size:13px;top:6px;padding:6px 10px}}
 @media(min-width:901px){#turn{order:1}#endcard{order:2}#info{order:3}#shopcard{order:4}#compasscard{order:5}}
 @media(max-width:900px){main{grid-template-columns:1fr}#board svg{max-height:none}#info{order:1}#endcard{order:2}#turn{order:3}#shopcard{order:4}#compasscard{order:5}}
@@ -156,6 +156,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <p><b>Moving:</b> footmen and catapults move 1 hex, knights 2. Forests, hills and towns you don't hold end a march. Mountains and lakes block it. A stack moves at the pace of its slowest unit; tap unit chips to leave some behind.</p>
 <p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>
 <p><b>Battles:</b> everyone rolls a die each round. A roll at or under a unit's number is a hit, shown filled in on the battle report. Hits remove the cheapest units first, and rounds go on until one side is gone. Defenders get +1 in forests, on hills and behind walls (a hit needs 5 or less at most). The preview shows your chance of winning before you commit.</p>
+<p><b>Veterans:</b> footmen and knights who win an attack become veterans, marked with a gold star. Veterans get +1 on their defence rolls, so they hold the ground they took, and in a battle they fall after the fresh troops of their kind. The Veteran knights boon in the campaigns starts you with one.</p>
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr><tr><td>Ram</td><td>4</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Rams</b> can't fight on their own, but they can join an attack. While a ram is still standing with the attackers, the defenders get no bonus from walls. Hits take footmen first, then rams, so bring footmen to shield it.</p>

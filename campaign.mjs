@@ -43,7 +43,7 @@ export const CAMPAIGNS={
 
 export const BOONS={
  chest:{name:'War chest',text:'Start each war with 4 more gold.'},
- knights:{name:'Veteran knights',text:'An extra knight waits at your keep.'},
+ knights:{name:'Veteran knights',text:'An extra veteran knight waits at your keep.'},
  engineers:{name:'Siege engineers',text:'An extra catapult waits at your keep.'},
  ashford:{name:'Walls at Ashford',text:'Ashford starts with 2 walls, so you can muster there.',once:true},
  levy:{name:'Border levy',text:'Two extra footmen hold Brindle.'}
@@ -60,7 +60,7 @@ export function chapterGame(seed,i,boons=[],id='border'){
  for(const [t,q,r] of e.units||[])W.addUnit(s,t,1,q,r,false)
  for(const b of boons){
   if(b==='chest')s.gold[0]+=4
-  if(b==='knights')W.addUnit(s,'knight',0,-5,5,false)
+  if(b==='knights')W.addUnit(s,'knight',0,-5,5,false).vet=true
   if(b==='engineers')W.addUnit(s,'catapult',0,-5,5,false)
   if(b==='ashford')W.hexAt(s,-3,4).walls=Math.max(2,W.hexAt(s,-3,4).walls)
   if(b==='levy'){W.addUnit(s,'foot',0,-5,2,false);W.addUnit(s,'foot',0,-5,2,false)}

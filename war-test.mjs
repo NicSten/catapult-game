@@ -161,6 +161,27 @@ console.log('War rules passed')
  console.log('Rams passed')
 }
 
+// Veterans: footmen and knights who win an attack get +1 on defence rolls, and fall after fresh troops of their kind.
+{
+ const three=()=>3
+ assert.equal(W.battle([{type:'knight'}],[{type:'foot',vet:true}],0,three).rounds[0].dHits,1,'a veteran footman defends on 3')
+ assert.equal(W.battle([{type:'knight'}],[{type:'foot'}],0,three).rounds[0].dHits,0,'a fresh footman misses on 3')
+ assert.equal(W.attOf({type:'knight',vet:true}),3);assert.equal(W.defOf({type:'foot',vet:true}),3)
+ assert.deepEqual([{type:'foot',vet:true,i:1},{type:'foot',i:2}].sort(W.byLoss).map(u=>u.i),[2,1])
+ let won=0,held=0
+ for(let g=0;g<40;g++){
+  const s=W.newGame(4000+g)
+  const k=W.addUnit(s,'knight',0,-1,1,false),k2=W.addUnit(s,'knight',0,-1,1,false)
+  s.units.push({id:900,type:'foot',owner:1,q:0,r:0,moved:true,fired:true})
+  const r=W.move(s,-1,1,[k.id,k2.id],[0,0])
+  if(r.won){won++;assert.ok(r.battle.attackers.every(u=>u.vet),'winners become veterans')}
+  else{held++;assert.ok(r.battle.defenders.every(u=>!u.vet),'holding does not make veterans')}
+  assert.ok(r.battle.rounds.every(x=>x.aNeed.length===x.aRolls.length&&x.dNeed.length===x.dRolls.length))
+ }
+ assert.ok(won>0)
+ console.log('Veterans passed')
+}
+
 // Weather: the same for both sides each round, never on round 1, and never touching the dice.
 {
  const s=W.newGame(5)

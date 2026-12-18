@@ -248,7 +248,12 @@ function capture(s,q,r,p){
 }
 
 const LOSS_ORDER={foot:0,ram:1,catapult:2,knight:3}
-export const byLoss=(a,b)=>LOSS_ORDER[a.type]-LOSS_ORDER[b.type]
+// Cheapest troops fall first, and within a kind, veterans last.
+export const byLoss=(a,b)=>LOSS_ORDER[a.type]-LOSS_ORDER[b.type]||(a.vet?1:0)-(b.vet?1:0)
+// Footmen and knights who win an attack become veterans: +1 on their defence rolls, so they hold the ground they took.
+export const VET_KINDS=['foot','knight']
+export const attOf=u=>UNITS[u.type].att
+export const defOf=u=>UNITS[u.type].def+(u.vet?1:0)
 
 // Both sides roll every round. A die at or under the unit's value is a hit.
 // Hits land at the same time, cheapest units first, until one side is gone.
@@ -259,9 +264,10 @@ export function battle(attackers,defenders,bonus,roll,walls=false){
  while(attackers.length&&defenders.length&&rounds.length<50){
   const b=bonus-(walls&&attackers.some(u=>u.type==='ram')?1:0)
   const aRolls=attackers.map(u=>roll()),dRolls=defenders.map(u=>roll())
-  const aHits=aRolls.filter((d,i)=>d<=UNITS[attackers[i].type].att).length
-  const dHits=dRolls.filter((d,i)=>d<=Math.min(5,UNITS[defenders[i].type].def+b)).length
-  rounds.push({aRolls,dRolls,aHits,dHits,bonus:b})
+  const aNeed=attackers.map(attOf),dNeed=defenders.map(u=>Math.min(5,defOf(u)+b))
+  const aHits=aRolls.filter((d,i)=>d<=aNeed[i]).length
+  const dHits=dRolls.filter((d,i)=>d<=dNeed[i]).length
+  rounds.push({aRolls,dRolls,aHits,dHits,bonus:b,aNeed,dNeed})
   defenders=defenders.slice(aHits)
   attackers=attackers.slice(dHits)
  }
@@ -298,9 +304,11 @@ export function move(s,q,r,ids,to){
  s.units=s.units.filter(u=>!dead.has(u.id))
  stat(s,'battles',p);if(result.won)stat(s,'won',p)
  const place=h.town?h.town.name:TERRAIN[h.terrain].name.toLowerCase()
+ const proven=(result.won?result.attackers:[]).filter(u=>VET_KINDS.includes(u.type)&&!u.vet)
+ for(const u of proven)u.vet=true
  if(result.won){
   for(const u of result.attackers){u.q=tq;u.r=tr}
-  log(s,SIDES[p]+' wins the battle at '+place+' with '+result.attackers.length+' left')
+  log(s,SIDES[p]+' wins the battle at '+place+' with '+result.attackers.length+' left'+(proven.length?'; '+proven.length+' become veterans':''))
   capture(s,tq,tr,p)
  }else log(s,SIDES[1-p]+' holds '+place+'. '+SIDES[p]+' loses '+movers.length+(result.defenders.length?'':', and the defenders fell too'))
  return {battle:result,won:result.won}
