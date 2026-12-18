@@ -33,6 +33,7 @@ function load(){
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
 function newWar(m){
+ undo=[]
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
@@ -178,6 +179,7 @@ function drawPanel(){
  drawInfo()
  drawShop()
  $('#endturn').disabled=busy||!human()||s.winner!==null
+ $('#undo').disabled=busy||!human()||!undo.length||s.winner!==null
 }
 function drawInfo(){
  const box=$('#info')
@@ -239,6 +241,7 @@ $('#board').addEventListener('click',e=>{
   const info=W.reachable(s,sel.q,sel.r,[...chosen])[W.key(q,r)]
   if(info){
    if(info.attack)return askAttack([q,r])
+   keepUndo()
    W.move(s,sel.q,sel.r,[...chosen],[q,r])
    toast(lastLog().includes('takes')?lastLog():'Marched.')
    sel={q,r};chosen.clear()
@@ -255,16 +258,25 @@ $('#info').addEventListener('click',e=>{
  if(!b||busy)return
  if(b.dataset.unit){const id=+b.dataset.unit;chosen.has(id)?chosen.delete(id):chosen.add(id);aiming=null;render();return}
  if(b.dataset.fire){const id=+b.dataset.fire;aiming=aiming===id?null:id;chosen.clear();render();if(aiming)toast('Click a ringed hex to aim at it.');return}
- if(b.id==='fortify'){W.fortify(s,sel.q,sel.r);toast(lastLog());afterAction()}
+ if(b.id==='fortify'){keepUndo();W.fortify(s,sel.q,sel.r);toast(lastLog());afterAction()}
 })
 $('#shop').addEventListener('click',e=>{
  const b=e.target.closest('button[data-buy]')
  if(!b||busy)return
  const at=musterAt()
+ keepUndo()
  W.buy(s,b.dataset.buy,...at)
  toast(lastLog()+'. They can act next turn.')
  afterAction()
 })
+// Undo: marches, purchases and walls can be taken back until a die is rolled or a stone thrown.
+let undo=[]
+function keepUndo(){undo.push(W.clone(s));if(undo.length>30)undo.shift()}
+$('#undo').onclick=()=>{
+ if(!undo.length||busy||!human())return
+ s=undo.pop();sel=null;chosen.clear();aiming=null
+ toast('Taken back.');save();render()
+}
 function afterAction(){
  save();render()
  if(s.winner!==null)return victory()
@@ -317,6 +329,7 @@ function askAttack(to){
   $('#confirm').close()
   const att=s.units.filter(u=>ids.includes(u.id)),def=W.unitsAt(s,...to),bonus=W.defenseBonus(s,...to)
   const res=W.move(s,sel.q,sel.r,ids,to)
+  undo=[]
   if(res.won)sel={q:to[0],r:to[1]}
   chosen.clear()
   afterAction()
@@ -397,6 +410,7 @@ $('#loose').onclick=async()=>{
  const angle=+$('#angle').value,power=+$('#power').value
  $('#loose').disabled=true
  const shot=W.fire(s,u.id,to,angle,power)
+ undo=[]
  sound('whoosh')
  throws[u.id]={angle,power,length:shot.length}
  const frames=reduced()?1:36
@@ -412,7 +426,7 @@ $('#loose').onclick=async()=>{
 // ---------- Turns ----------
 $('#endturn').onclick=()=>{
  if(busy||!human())return
- W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null
+ W.endTurn(s);sel=null;chosen.clear();aiming=null;lastShot=null;undo=[]
  save()
  if(s.winner!==null){render();return victory()}
  if(mode==='local'){
@@ -478,6 +492,7 @@ $('#logbtn').onclick=()=>{
  $('#log ol').innerHTML=[...s.log].reverse().map(l=>`<li class="${l.player?'e':'b'}">Round ${l.round}: ${l.text.replace(/</g,'&lt;')}</li>`).join('')||'<li>Nothing yet.</li>'
  $('#log').showModal()
 }
+document.addEventListener('keydown',e=>{if((e.key==='u'||((e.ctrlKey||e.metaKey)&&e.key==='z'))&&!document.querySelector('dialog[open]')&&!e.target.closest('input,select,textarea')){e.preventDefault();$('#undo').click()}})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiming&&!$('#aim').open){aiming=null;render()}})
 
 if(load()){

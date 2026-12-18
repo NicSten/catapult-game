@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: undo
+
+- An Undo button next to End turn takes back your last march, purchase or wall, one step at a time, until you roll a battle or fire a catapult. Dice and throws can't be taken back, so nobody can reroll a bad battle. The u key and Ctrl+Z do the same.
+
 ## 2026-12-18: wild maps
 
 - New war now offers two maps. The Old Frontier is the hand-made map, the same every war. Wild lands keeps the towns and keeps where they are but scatters 5 to 7 forests, 3 to 5 hills, 2 to 4 mountains and 2 to 4 lakes anew each war, mirrored so both sides get the same ground. Every open hex stays reachable, no town is boxed in, and the ground around each keep stays open.
