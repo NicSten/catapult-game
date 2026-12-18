@@ -25,7 +25,7 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let slide=null,trail=[],camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
 function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
@@ -194,6 +194,8 @@ function overlays(){
  }
  return out
 }
+// Only slide when the destination was empty, so troops already standing there don't move.
+function setSlide(from,to){slide=W.unitsAt(s,...to).length?null:{from,to}}
 function drawBoard(){
  const vb=viewBox()
  const hexes=allHexes()
@@ -204,7 +206,15 @@ function drawBoard(){
   body+=`<g class="hex" data-k="${W.key(h.q,h.r)}" role="button" tabindex="0" aria-label="${label(h)}"><polygon class="fill" points="${A.pts(c)}" fill="${{plain:'#e3d6a4',forest:'#a9b585',hills:'#d6b67c',mountain:'#b9ada0',lake:'#a9c3c2'}[h.terrain]}" stroke="#3b2a1a" stroke-width="1.1" stroke-opacity=".7" filter="url(#wash)"/>${own}${A.terrainArt(h)}${A.townArt(h)}${A.wallsArt(h)}</g>`
  }
  let units=''
- for(const h of hexes){const here=W.unitsAt(s,h.q,h.r);if(here.length)units+=A.tokens(h,here)}
+ for(const h of hexes){
+  const here=W.unitsAt(s,h.q,h.r);if(!here.length)continue
+  // Troops that just marched slide in from the hex they left.
+  if(slide&&slide.to[0]===h.q&&slide.to[1]===h.r&&!reduced()){
+   const [x1,y1]=A.center(...slide.from),[x2,y2]=A.center(...slide.to)
+   units+=`<g><animateTransform attributeName="transform" type="translate" from="${x1-x2} ${y1-y2}" to="0 0" dur="0.32s" fill="freeze"/>${A.tokens(h,here)}</g>`
+  }else units+=A.tokens(h,here)
+ }
+ slide=null
  $('#board svg')?.remove();$('#board .zoom')?.remove();$('#board').classList.toggle('zoomed',zoom>1)
  $('#board').insertAdjacentHTML('beforeend',`<div class="zoom"><button data-z="in" aria-label="Zoom in" ${zoom>=3?'disabled':''}>+</button><button data-z="out" aria-label="Zoom out" ${zoom<=1?'disabled':''}>−</button></div>`)
  $('#board').insertAdjacentHTML('afterbegin',`<svg viewBox="${vb.join(' ')}" role="img" aria-label="War map">${A.defs()}
@@ -305,6 +315,7 @@ $('#board').addEventListener('click',e=>{
   if(info){
    if(info.attack)return askAttack([q,r])
    keepUndo()
+   setSlide([sel.q,sel.r],[q,r])
    W.move(s,sel.q,sel.r,[...chosen],[q,r])
    toast(lastLog().includes('takes')?lastLog():'Marched.')
    sel={q,r};chosen.clear()
@@ -392,6 +403,7 @@ function askAttack(to){
  $('#cyes').onclick=()=>{
   $('#confirm').close()
   const att=s.units.filter(u=>ids.includes(u.id)),def=W.unitsAt(s,...to),bonus=W.defenseBonus(s,...to)
+  setSlide([sel.q,sel.r],to)
   const res=W.move(s,sel.q,sel.r,ids,to)
   undo=[]
   if(res.won)sel={q:to[0],r:to[1]}
@@ -520,6 +532,7 @@ async function cpuTurn(){
   const big=a.kind==='fire'||(a.kind==='move'&&W.unitsAt(s,a.to[0],a.to[1]).some(u=>u.owner!==s.player))
   if(a.kind==='move'&&big){sel={q:a.from[0],r:a.from[1]};chosen=new Set();render();await pause(280);if(s!==game)return}
   const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
+  if(a.kind==='move')setSlide(a.from,a.to)
   const res=apply(s,a)
   if(a.kind==='move')trail.push({from:a.from,to:a.to,battle:big})
   if(a.kind==='fire')trail.push({from:res.from,to:res.land,shot:true})
