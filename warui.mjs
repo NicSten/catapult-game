@@ -50,7 +50,7 @@ function newWar(m){
  }
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map)
  const seed=map==='wild'&&sharedSeed!=null?sharedSeed:(Math.random()*2**32)>>>0;sharedSeed=null;$('#sharednote').hidden=true
- s=W.newGame(seed,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+ s=W.newGame(seed,m==='local'?LOCAL_GOLD:LEVELS[m].gold??CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
 }
@@ -655,7 +655,8 @@ const MEDALS=[
  {id:'iron',name:'Iron line',text:'Win losing 3 troops or fewer',won:st=>st.lost[0]<=3},
  {id:'eagle',name:'Eagle eye',text:'Hit with 6 in 10 catapult shots or better, at least 5 shots',won:st=>st.shots[0]>=5&&st.hits[0]/st.shots[0]>=.6},
  {id:'land',name:'Lord of the land',text:'Win at the round limit with twice Ember\'s income',won:(st,s,keep)=>!keep&&W.income(s,0)>=2*W.income(s,1)},
- {id:'bane',name:"Warlord's bane",text:'Beat the Warlord',won:()=>mode==='warlord'}
+ {id:'bane',name:"Warlord's bane",text:'Beat the Warlord',won:()=>mode==='warlord'||mode==='overlord'},
+ {id:'crown',name:'Overlord\'s crown',text:'Beat the Overlord',won:()=>mode==='overlord'}
 ]
 const record=()=>{try{return JSON.parse(localStorage.getItem(RECKEY))||{}}catch{return {}}}
 function noteResult(w){
@@ -757,7 +758,7 @@ function campLabel(){
  }
  $('#camprestart').hidden=!c.chapter
  const got=MEDALS.filter(m=>r.medals?.[m.id])
- $('#medalline').innerHTML=got.length||r.captain||r.squire||r.warlord?'Medals: '+(got.length?got.map(m=>'<span class="medal" title="'+m.text+'">★ '+m.name+'</span>').join(' '):'none yet')+' <span class="muted">('+got.length+' of '+MEDALS.length+')</span>':''
+ $('#medalline').innerHTML=got.length||r.captain||r.squire||r.warlord||r.overlord?'Medals: '+(got.length?got.map(m=>'<span class="medal" title="'+m.text+'">★ '+m.name+'</span>').join(' '):'none yet')+' <span class="muted">('+got.length+' of '+MEDALS.length+')</span>':''
 }
 function openModes(){campLabel();$('#modes').showModal()}
 $('#newgame').onclick=openModes

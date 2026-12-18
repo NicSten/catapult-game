@@ -4,7 +4,9 @@ import * as W from './war.mjs'
 export const LEVELS={
  squire:{name:'Squire',aim:10,nerve:0.45,guard:0.5},
  captain:{name:'Captain',aim:5,nerve:0.58,guard:1},
- warlord:{name:'Warlord',aim:2.2,nerve:0.66,guard:1.25}
+ warlord:{name:'Warlord',aim:2.2,nerve:0.66,guard:1.25},
+ // The Warlord's mind with a steadier hand and a fuller treasury: an even fight for the best players.
+ overlord:{name:'Overlord',aim:1.5,nerve:0.66,guard:1.25,gold:12}
 }
 
 const fresh=(s,p)=>s.units.filter(u=>u.owner===p&&!u.moved)

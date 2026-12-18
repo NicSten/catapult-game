@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: the Overlord
+- A fourth computer general for experts. The Overlord thinks like the Warlord, aims more steadily and starts with 12 gold instead of 5. In test games the Warlord itself, playing Blue, won about half the time against it. Beating it earns the new Overlord's crown medal (and Warlord's bane).
+
 ## 2026-12-18: Ember's turn in a line
 - When your turn starts, the message first says what Ember did: towns taken, battles won or lost, troops its catapults knocked out, walls cracked and troops mustered. The red-arrow tip now shows only in the first rounds.
 
