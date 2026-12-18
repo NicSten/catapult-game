@@ -9,7 +9,7 @@ body{margin:0;color:var(--ink);font:16px/1.35 "Palatino Linotype",Palatino,"Book
 header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;color:#f1e2bc;flex-wrap:wrap}
 h1{margin:0;font:700 clamp(20px,3vw,30px) "Palatino Linotype",Palatino,Georgia,serif;letter-spacing:.5px}
 h1 small{font-size:.55em;color:#d9b56a;letter-spacing:2px;text-transform:uppercase;margin-left:8px}
-header nav{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:480px){nav{gap:6px}nav button,nav .btn{padding:6px 9px;font-size:14px}}
+header #newslist{margin:6px 0 4px;padding-left:18px}#newslist li{margin:2px 0}nav{display:flex;gap:8px;flex-wrap:wrap}@media(max-width:480px){nav{gap:6px}nav button,nav .btn{padding:6px 9px;font-size:14px}}
 button,.btn{font:inherit;cursor:pointer;color:var(--ink);background:linear-gradient(#f6ecd0,#e2cd98);border:1.5px solid var(--ink);border-radius:6px;padding:7px 13px;box-shadow:0 2px 0 var(--ink);text-decoration:none;display:inline-block}
 button:hover:enabled,.btn:hover{filter:brightness(1.06)}button:active:enabled{transform:translateY(1px);box-shadow:0 1px 0 var(--ink)}
 button:disabled{opacity:.5;cursor:default}
@@ -107,6 +107,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <main>
 <div id="board"><div id="toast" role="status" aria-live="polite"></div></div>
 <aside>
+ <div class="card coach" id="whatsnew" hidden><b>New since you last played</b><ul id="newslist"></ul><div class="coachrow"><button id="newsok">Got it</button></div></div>
  <div class="card coach" id="coach" hidden><b>Tip:</b> <span id="coachtext"></span><div class="coachrow"><button id="coachok">Got it</button><button id="coachoff">No more tips</button></div></div>
  <div class="card" id="turn"></div>
  <div class="card" id="compasscard"><div id="compass"></div></div>

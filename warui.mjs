@@ -137,6 +137,25 @@ function coach(){
 $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
+// ---------- What's new, once, for players who have been here before ----------
+const NEWS_VERSION='2026-12-18b',NEWSKEY='rival-keeps-seen'
+const NEWS=[
+ 'Weather: some rounds bring calm, gale, fog, mud or a harvest.',
+ "Today's war: one shared map a day, with your best result and a streak.",
+ 'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
+ 'The Overlord, a general for experts, and tempers that change how each general fights.',
+ 'A recap of Ember\'s turn, a gold chart at the end, Rematch, and a fast setting for Ember\'s turns.'
+]
+function whatsNew(){
+ if(localStorage.getItem(NEWSKEY)===NEWS_VERSION)return
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(SAVE))}catch{}
+ const returning=localStorage.getItem('rival-keeps-record')||localStorage.getItem('rival-keeps-campaign')||(saved?.s?.round>=2)||tipsSeen.off||Object.keys(tipsSeen).length>=2
+ if(!returning){localStorage.setItem(NEWSKEY,NEWS_VERSION);return}
+ $('#newslist').innerHTML=NEWS.map(n=>'<li>'+n+'</li>').join('')
+ $('#whatsnew').hidden=false
+ $('#newsok').onclick=()=>{localStorage.setItem(NEWSKEY,NEWS_VERSION);$('#whatsnew').hidden=true}
+}
+
 // ---------- Board ----------
 const allHexes=()=>Object.values(s.hexes)
 function fullBox(){
@@ -794,6 +813,7 @@ $('#board').addEventListener('keydown',e=>{
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiming&&!$('#aim').open){aiming=null;render()}})
 
+whatsNew()
 const shared=sharedSeed;sharedSeed=null
 if(load()){
  render()

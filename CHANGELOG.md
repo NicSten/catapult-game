@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: what's new card
+- Players who have played before see a short New since you last played card once, listing the latest additions. New players don't see it.
+
 ## 2026-12-18: fast Ember turns
 - An Ember button at the top switches the computer's turns between normal and fast (fast skips the battle reports for its attacks). The choice is remembered. The top buttons are a little smaller on narrow phones so they fit in two rows.
 
