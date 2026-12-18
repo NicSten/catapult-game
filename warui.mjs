@@ -258,7 +258,7 @@ function musterAt(){
 function drawShop(){
  const at=musterAt(),p=s.player
  $('#musterat').textContent=at?'New troops arrive at '+W.hexAt(s,...at).town.name+'. Select a walled town to send them there.':'No keep or walled town to muster at.'
- $('#shop').innerHTML=Object.entries(W.UNITS).map(([t,u])=>`<button data-buy="${t}" ${!human()||busy||!at||s.gold[p]<u.cost||s.winner!==null?'disabled':''}>${A.unitIcon(t,p)}<span>${u.name}<br><small class="muted">move ${u.move} · ${u.att?'attack '+u.att+' · ':''}defend ${u.def}</small></span><b>${u.cost} ⛁</b></button>`).join('')
+ $('#shop').innerHTML=Object.entries(W.UNITS).map(([t,u])=>`<button data-buy="${t}" ${!human()||busy||!at||s.gold[p]<u.cost||s.winner!==null?'disabled':''}>${A.unitIcon(t,p)}<span>${u.name}<br><small class="muted">${t==='ram'?'joins attacks, cancels walls':'move '+u.move+' · '+(u.att?'attack '+u.att+' · ':'')+'defend '+u.def}</small></span><b>${u.cost} ⛁</b></button>`).join('')
 }
 function render(){drawBoard();drawPanel();coach()}
 
@@ -326,7 +326,7 @@ function afterAction(){
 }
 
 // Battle report: each round's dice, filled in where they hit.
-const ONE={foot:'footman',knight:'knight',catapult:'catapult'},MANY={foot:'footmen',knight:'knights',catapult:'catapults'},SHORT={foot:'Foot',knight:'Kngt',catapult:'Cat'}
+const ONE={foot:'footman',knight:'knight',catapult:'catapult',ram:'ram'},MANY={foot:'footmen',knight:'knights',catapult:'catapults',ram:'rams'},SHORT={foot:'Foot',knight:'Kngt',catapult:'Cat',ram:'Ram'}
 const countText=list=>Object.entries(list.reduce((m,u)=>(m[u.type]=(m[u.type]||0)+1,m),{})).map(([t,n])=>n+' '+(n===1?ONE:MANY)[t]).join(', ')||'nobody'
 function showBattle(b,att,def,bonus,to){
  return new Promise(done=>{
@@ -339,8 +339,8 @@ function showBattle(b,att,def,bonus,to){
   const rows=b.rounds.map((r,i)=>{
    const die=(d,u,need,p)=>`<span class="die side${p} ${d<=need?'hit':''}" title="${W.UNITS[u.type].name}: hits on ${need} or less">${d}<small>${SHORT[u.type]}</small></span>`
    const html=`<div class="bround"><span class="who">Round ${i+1}<br>${side(ap)}</span><div class="dice">${r.aRolls.map((d,j)=>die(d,A[j],W.UNITS[A[j].type].att,ap)).join('')}</div>
-    <span class="who">${side(dp)}</span><div class="dice">${r.dRolls.map((d,j)=>die(d,D[j],Math.min(5,W.UNITS[D[j].type].def+bonus),dp)).join('')}</div>
-    <span></span><span class="muted">${r.aHits} hit${r.aHits===1?'':'s'} for ${side(ap)}, ${r.dHits} for ${side(dp)}</span></div>`
+    <span class="who">${side(dp)}</span><div class="dice">${r.dRolls.map((d,j)=>die(d,D[j],Math.min(5,W.UNITS[D[j].type].def+(r.bonus??bonus)),dp)).join('')}</div>
+    <span></span><span class="muted">${r.bonus!=null&&r.bonus<bonus&&!(i&&b.rounds[i-1].bonus<bonus)?'The ram breaks the gate, so the walls give no cover. ':''}${i&&r.bonus===bonus&&b.rounds[i-1].bonus<bonus?'The ram is gone, so the walls count again. ':''}${r.aHits} hit${r.aHits===1?'':'s'} for ${side(ap)}, ${r.dHits} for ${side(dp)}</span></div>`
    D=D.slice(r.aHits);A=A.slice(r.dHits)
    return html
   })
@@ -366,7 +366,7 @@ function askAttack(to){
  const count=countText
  $('#ctitle').textContent='Attack '+(h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase())+'?'
  const bonus=W.defenseBonus(s,...to)
- $('#cbody').innerHTML=`Your ${count(s.units.filter(u=>ids.includes(u.id)))} against ${count(foes)}${bonus?', who defend at +'+bonus:''}.<br><b>Chance to win: ${Math.round(o.win*100)}%</b>${o.win>0?' · about '+o.survivors.toFixed(1)+' of yours survive on average':''}`
+ $('#cbody').innerHTML=`Your ${count(s.units.filter(u=>ids.includes(u.id)))} against ${count(foes)}${bonus?', who defend at +'+bonus:''}.${h.walls&&s.units.some(u=>ids.includes(u.id)&&u.type==='ram')?' Your ram cancels their walls while it lasts.':''}<br><b>Chance to win: ${Math.round(o.win*100)}%</b>${o.win>0?' · about '+o.survivors.toFixed(1)+' of yours survive on average':''}`
  $('#confirm').showModal()
  $('#cyes').onclick=()=>{
   $('#confirm').close()

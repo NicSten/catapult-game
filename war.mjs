@@ -6,7 +6,8 @@ export const ROUND_LIMIT=15
 export const UNITS={
  foot:{name:'Footmen',cost:3,move:1,att:1,def:2},
  knight:{name:'Knights',cost:5,move:2,att:3,def:2},
- catapult:{name:'Catapult',cost:5,move:1,att:0,def:1,range:5}
+ catapult:{name:'Catapult',cost:5,move:1,att:0,def:1,range:5},
+ ram:{name:'Ram',cost:4,move:1,att:0,def:1}
 }
 export const FORT_COST=4, MAX_WALLS=4
 export const TERRAIN={
@@ -182,7 +183,8 @@ export function reachable(s,q,r,ids){
  const units=s.units.filter(u=>ids.includes(u.id))
  if(!units.length||units.some(u=>u.owner!==p||u.moved||u.q!==q||u.r!==r))return {}
  const mp=Math.min(...units.map(u=>UNITS[u.type].move))
- const canAttack=units.every(u=>UNITS[u.type].att>0)
+ // Rams can only go into battle alongside troops that fight.
+ const canAttack=units.some(u=>UNITS[u.type].att>0)&&units.every(u=>UNITS[u.type].att>0||u.type==='ram')
  const out={},best={[key(q,r)]:mp},queue=[[q,r,mp]]
  while(queue.length){
   const [a,b,left]=queue.shift()
@@ -216,19 +218,21 @@ function capture(s,q,r,p){
  }
 }
 
-const LOSS_ORDER={foot:0,catapult:1,knight:2}
+const LOSS_ORDER={foot:0,ram:1,catapult:2,knight:3}
 export const byLoss=(a,b)=>LOSS_ORDER[a.type]-LOSS_ORDER[b.type]
 
 // Both sides roll every round. A die at or under the unit's value is a hit.
 // Hits land at the same time, cheapest units first, until one side is gone.
-export function battle(attackers,defenders,bonus,roll){
+// While a ram is still with the attackers, walls give the defenders no bonus.
+export function battle(attackers,defenders,bonus,roll,walls=false){
  attackers=[...attackers].sort(byLoss);defenders=[...defenders].sort(byLoss)
  const rounds=[]
  while(attackers.length&&defenders.length&&rounds.length<50){
+  const b=bonus-(walls&&attackers.some(u=>u.type==='ram')?1:0)
   const aRolls=attackers.map(u=>roll()),dRolls=defenders.map(u=>roll())
   const aHits=aRolls.filter((d,i)=>d<=UNITS[attackers[i].type].att).length
-  const dHits=dRolls.filter((d,i)=>d<=Math.min(5,UNITS[defenders[i].type].def+bonus)).length
-  rounds.push({aRolls,dRolls,aHits,dHits})
+  const dHits=dRolls.filter((d,i)=>d<=Math.min(5,UNITS[defenders[i].type].def+b)).length
+  rounds.push({aRolls,dRolls,aHits,dHits,bonus:b})
   defenders=defenders.slice(aHits)
   attackers=attackers.slice(dHits)
  }
@@ -240,7 +244,8 @@ export function odds(s,q,r,ids,trials=400){
  const att=s.units.filter(u=>ids.includes(u.id)),def=unitsAt(s,q,r),bonus=defenseBonus(s,q,r)
  let seed=(q*73856093^r*19349663^ids.length*83492791)>>>0||7,wins=0,left=0
  const roll=()=>{seed=Math.imul(1664525,seed)+1013904223>>>0;return 1+Math.floor(seed/4294967296*6)}
- for(let i=0;i<trials;i++){const b=battle(att,def,bonus,roll);wins+=b.won;left+=b.attackers.length}
+ const walls=hexAt(s,q,r).walls>0
+ for(let i=0;i<trials;i++){const b=battle(att,def,bonus,roll,walls);wins+=b.won;left+=b.attackers.length}
  return {win:wins/trials,survivors:left/trials}
 }
 
@@ -257,7 +262,7 @@ export function move(s,q,r,ids,to){
   return {moved:true}
  }
  const defenders=unitsAt(s,tq,tr),h=hexAt(s,tq,tr)
- const result=battle(movers,defenders,defenseBonus(s,tq,tr),()=>d6(s))
+ const result=battle(movers,defenders,defenseBonus(s,tq,tr),()=>d6(s),h.walls>0)
  const dead=new Set([...movers,...defenders].map(u=>u.id))
  for(const u of [...result.attackers,...result.defenders])dead.delete(u.id)
  for(const u of [...movers,...defenders])if(dead.has(u.id))stat(s,'lost',u.owner)

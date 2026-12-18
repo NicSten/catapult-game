@@ -132,7 +132,8 @@ export function nextAction(s,level='warlord'){
   const fighters=list.filter(u=>W.UNITS[u.type].att>0)
   if(!fighters.length)continue
   const atHome=q===myCap[0]&&r===myCap[1]
-  const groups=[fighters,fighters.filter(u=>u.type==='knight')].filter(g=>g.length)
+  const rams=list.filter(u=>u.type==='ram')
+  const groups=[fighters,fighters.filter(u=>u.type==='knight'),rams.length?[...fighters,...rams]:[]].filter(g=>g.length)
   for(const g of groups){
    let ids=g.map(u=>u.id)
    if(atHome){
@@ -177,7 +178,7 @@ export function nextAction(s,level='warlord'){
   if(h.town&&level!=='squire'&&threat(s,q,r,p)>0&&W.unitsAt(s,q,r).filter(u=>u.owner===p).length<=movable.length){
    movable=movable.slice(1)
   }
-  for(const type of ['knight','foot','catapult']){
+  for(const type of ['knight','foot','ram','catapult']){
    const ids=movable.filter(u=>u.type===type).map(u=>u.id)
    if(!ids.length)continue
    const reach=W.reachable(s,q,r,ids)
@@ -234,9 +235,12 @@ export function nextAction(s,level='warlord'){
    if(spots.length&&W.dist([spots[0].q,spots[0].r],capOf(1-p))<W.dist(front,capOf(1-p)))return {kind:'fortify',at:[spots[0].q,spots[0].r]}
   }
   const mine=s.units.filter(u=>u.owner===p)
-  const cats=mine.filter(u=>u.type==='catapult').length,knights=mine.filter(u=>u.type==='knight').length,foot=mine.length-cats-knights
+  const cats=mine.filter(u=>u.type==='catapult').length,knights=mine.filter(u=>u.type==='knight').length,rams=mine.filter(u=>u.type==='ram').length,foot=mine.length-cats-knights-rams
+  // A ram once the front nears enemy walls, so a storm of the keep or a walled town doesn't face their cover.
+  const wallsNear=Object.values(s.hexes).some(h=>h.owner===1-p&&h.walls>0&&W.dist([h.q,h.r],front)<=4)
   let type='foot'
-  if(gold>=5&&cats<2+Math.floor(s.round/6))type='catapult'
+  if(level!=='squire'&&s.round>=5&&wallsNear&&rams<1+(s.round>=10?1:0)&&gold>=W.UNITS.ram.cost)type='ram'
+  else if(gold>=5&&cats<2+Math.floor(s.round/6))type='catapult'
   else if(gold>=5&&knights<=foot)type='knight'
   if(W.UNITS[type].cost<=gold)return {kind:'buy',type,at:front}
  }

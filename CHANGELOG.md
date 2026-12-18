@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-18: rams
+- New unit: the ram (4 gold, moves 1, defends 1). It can't attack alone, but while a ram is still with an attacking stack, walls give the defenders no bonus. The battle report says when the ram breaks the gate and when it falls.
+- Computer generals buy rams once their front nears enemy walls and bring them to assaults. Keeps now fall far more often in Warlord against Warlord games (about 7 in 10 instead of 2 in 10), so fewer wars drag to the round limit.
+
 ## 2026-12-18: the Border campaign
 - New war now offers the Border campaign: five wars in a row against Ember, from the Squire at the Fords of Ashford to the Warlord's last siege. Some wars start with Ember already holding walled towns or Crown Crossing.
 - After each victory you pick one of three boons (war chest, veteran knights, siege engineers, walls at Ashford, border levy) that stays for the rest of the campaign. Lose a war and you fight it again with the same boons.

@@ -26,6 +26,7 @@ export function defs(){
  <symbol id="house" viewBox="-5 -9 10 10" overflow="visible"><path d="M-4 0V-5L0-9L4-5V0Z" fill="#efe2c0" stroke="${INK}" stroke-width="1"/><path d="M-5-4.5L0-9.5L5-4.5" fill="none" stroke="#8a3d22" stroke-width="1.6"/></symbol>
  <symbol id="g-foot" viewBox="-10 -10 20 20"><path d="M-6-7h12v5q0 7-6 10q-6-3-6-10Z" fill="#f6ecd2" stroke="#21160c" stroke-width="1.2"/><path d="M0-7v17M-6-2h12" stroke="#21160c" stroke-width="1"/></symbol>
  <symbol id="g-knight" viewBox="-10 -10 20 20"><path d="M-5 8h11l-1-6q2-3 1-7q-2-5-7-5l-1-2-1 3q-4 2-5 7l3 1l2-2q1 3-2 6Z" fill="#f6ecd2" stroke="#21160c" stroke-width="1.1" stroke-linejoin="round"/><circle cx="1" cy="-5" r="1" fill="#21160c"/></symbol>
+ <symbol id="g-ram" viewBox="-10 -10 20 20"><path d="M-7-2L-2-8h6l3 6" fill="none" stroke="#f6ecd2" stroke-width="1.6" stroke-linejoin="round"/><path d="M-8 1h15" stroke="#f6ecd2" stroke-width="3.4" stroke-linecap="round"/><path d="M8-1.5v5" stroke="#f6ecd2" stroke-width="2.2" stroke-linecap="round"/><circle cx="-4" cy="6" r="2.2" fill="#21160c" stroke="#f6ecd2"/><circle cx="3" cy="6" r="2.2" fill="#21160c" stroke="#f6ecd2"/></symbol>
  <symbol id="g-catapult" viewBox="-10 -10 20 20"><path d="M-8 6h16M-6 6l3-6h6l3 6" fill="none" stroke="#f6ecd2" stroke-width="2"/><path d="M0 0L7-8" stroke="#f6ecd2" stroke-width="2.2" stroke-linecap="round"/><circle cx="7.5" cy="-8.5" r="2.4" fill="#f6ecd2"/><circle cx="-5" cy="7" r="2" fill="#21160c" stroke="#f6ecd2"/><circle cx="5" cy="7" r="2" fill="#21160c" stroke="#f6ecd2"/></symbol>
  </defs>`
 }
@@ -74,8 +75,8 @@ export function tokens(h,units){
  if(!units.length)return ''
  const [x,y]=center(h.q,h.r)
  const owner=units[0].owner
- const groups=['foot','knight','catapult'].map(t=>[t,units.filter(u=>u.type===t)]).filter(([,l])=>l.length)
- const step=24,start=-(groups.length-1)*step/2,oy=h.town?8:2
+ const groups=['foot','knight','catapult','ram'].map(t=>[t,units.filter(u=>u.type===t)]).filter(([,l])=>l.length)
+ const step=groups.length>3?19:24,start=-(groups.length-1)*step/2,oy=h.town?8:2
  return groups.map(([t,l],i)=>{
   const cx=x+start+i*step,cy=y+oy
   const fresh=l.filter(u=>!u.moved).length

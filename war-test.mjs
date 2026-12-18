@@ -142,3 +142,17 @@ console.log('War rules passed')
  const c4=chapterGame(1,3);assert.equal(W.hexAt(c4,0,0).owner,1)
  console.log('Campaign passed')
 }
+
+// Rams: they join attacks but can't attack alone, and cancel walls while they stand.
+{
+ const s=W.newGame(11)
+ W.hexAt(s,0,0).walls=2;W.hexAt(s,0,0).owner=1;s.units.push({id:500,type:'foot',owner:1,q:0,r:0,moved:true,fired:true})
+ const ram=W.addUnit(s,'ram',0,-1,1,false),foot=W.addUnit(s,'foot',0,-1,1,false)
+ assert.ok(!W.reachable(s,-1,1,[ram.id])['0,0'],'a ram alone cannot attack')
+ assert.ok(W.reachable(s,-1,1,[ram.id,foot.id])['0,0'].attack,'a ram can join an attack')
+ const def=[{type:'foot'}],six=()=>2
+ const withRam=W.battle([{type:'foot'},{type:'ram'}],def,1,six,true),without=W.battle([{type:'foot'}],def,1,six,true)
+ assert.equal(withRam.rounds[0].bonus,0);assert.equal(without.rounds[0].bonus,1)
+ assert.ok(W.odds(s,0,0,[ram.id,foot.id]).win>W.odds(s,0,0,[foot.id]).win)
+ console.log('Rams passed')
+}
