@@ -16,7 +16,7 @@ while(queue.length){const [q,r]=queue.shift();for(const [a,b] of W.neighbors(q,r
 assert.equal(seen.size,hexes.filter(h=>W.TERRAIN[h.terrain].pass).length)
 assert.equal(W.income(s,0),10)
 assert.equal(s.gold[0],10)
-assert.equal(s.gold[1],10)
+assert.equal(s.gold[1],13)
 
 // Buying only at the keep or walled towns.
 const unit=W.buy(s,'foot',-5,5)

@@ -67,6 +67,11 @@ dialog h2{margin-top:0}
 .rules p{margin:.5em 0}.rules table{border-collapse:collapse;font-size:14px}.rules td,.rules th{border:1px solid #b39d6c;padding:3px 7px}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#2a1a0cf0;color:#f6ecd0;padding:8px 14px;border-radius:6px;font-size:15px;max-width:90%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.show{opacity:1}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;font-size:24px;line-height:1;padding:0;border-radius:50%}
+#board svg{touch-action:pinch-zoom}
+#board.zoomed svg{touch-action:none;cursor:grab}
+@media(max-width:600px){#toast{font-size:13px;top:6px;padding:6px 10px}}
 @media(max-width:900px){main{grid-template-columns:1fr}#board svg{max-height:none}}
 @media(prefers-reduced-motion:reduce){.attack,.splash{animation:none}}
 </style>
@@ -105,6 +110,7 @@ dialog h2{margin-top:0}
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops.</p>
+<p><b>Phone:</b> use + and − on the map to zoom, and drag to move around.</p>
 <p><b>The computer's turn:</b> tap the map while it moves to skip the pauses.</p>
 <p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>
 <div class="dialog-actions"><button onclick="this.closest('dialog').close()">To war</button></div></dialog>

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-18: sieges and phone zoom
+
+### Computer generals
+- The Captain and Warlord now wall a town near the front so their new troops start close to the fighting, instead of marching for a week from the keep. This is open to you too: any town you wall becomes a place to muster troops.
+- They mass troops into one stack next to the enemy keep before storming it, since only a single stack can attack.
+- They take riskier fights when their army is much bigger, or when they're behind in the last rounds, and with a clear lead the whole army marches on the enemy keep.
+- Before this, computer-against-computer wars never took a keep in 120 games and always ran to round 15. Now about a third of Warlord mirror matches end with a keep falling, and wars average 14 rounds.
+
+### Balance
+- Ember's starting gold goes from 10 to 13 to match the faster wars. In 120 Warlord mirror wars, 13 gold gave Blue 67, Ember 51, two draws; 14 gold tipped it to Ember. Blue keeps the small edge, which helps you when you play Blue against the computer.
+- 100 wars each: Warlord mirror 53 to 47, Warlord beats Captain about 8 in 10 from either side, Warlord beats Squire 100 to 0.
+
+### Phone
+- Zoom buttons on the map (+ and −). When zoomed, drag the map to move around. Taps still select hexes and give orders.
+- Smaller messages on phone screens so they cover less of the map.
+
 ## 2026-12-18: Siege War
 
 ### New game

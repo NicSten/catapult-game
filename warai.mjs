@@ -66,9 +66,11 @@ function garrisonNeed(s,p,level){
  return threat(s,q,r,p)*LEVELS[level].guard
 }
 
-function goalFor(s,u){
+function goalFor(s,u,bold=0){
  const p=s.player,from=[u.q,u.r]
  let best=capOf(1-p),bd=Infinity
+ // With a clear edge in troops, the whole army heads for the enemy keep.
+ if(bold>=.08&&s.round>=6)return best
  for(const h of Object.values(s.hexes)){
   if(!h.town||h.owner===p)continue
   const d=W.dist(from,[h.q,h.r])+(hasEnemy(s,h.q,h.r,p)?2:0)+(h.town.capital===1-p?-1:0)
@@ -77,9 +79,24 @@ function goalFor(s,u){
  return best
 }
 
+// How bold to be this turn. A general that is behind late in the war, or has the bigger army, takes riskier fights.
+function boldness(s,p,level){
+ if(level==='squire')return 0
+ const army=q=>s.units.filter(u=>u.owner===q).reduce((n,u)=>n+W.UNITS[u.type].cost,0)
+ const ratio=army(p)/Math.max(1,army(1-p))
+ let b=0
+ if(ratio>1.3)b+=.08
+ if(ratio>1.7)b+=.08
+ const behind=W.income(s,p)<W.income(s,1-p)
+ if(behind&&s.round>=W.ROUND_LIMIT-5)b+=.12
+ if(behind&&s.round>=W.ROUND_LIMIT-1)b+=.12
+ return b
+}
+
 export function nextAction(s,level='warlord'){
  if(s.winner!==null)return null
- const p=s.player,L=LEVELS[level]
+ const p=s.player,L0=LEVELS[level],bold=boldness(s,p,level)
+ const L={...L0,nerve:L0.nerve-bold}
  const myCap=capOf(p)
 
  // 1. Catapults fire first, while their targets are still standing.
@@ -150,7 +167,7 @@ export function nextAction(s,level='warlord'){
    if(!ids.length)continue
    const reach=W.reachable(s,q,r,ids)
    const u=movable.find(u=>u.type===type)
-   const goal=goalFor(s,u)
+   const goal=goalFor(s,u,bold)
    let best=null
    for(const [tk,info] of Object.entries(reach)){
     if(info.attack)continue
@@ -165,9 +182,17 @@ export function nextAction(s,level='warlord'){
      score=near>=3&&near<=5?3:near<3?-4:score*.5
      if(th.terrain==='hills')score+=1
     }
+    if(level!=='squire'&&type!=='catapult'){
+     // Mass troops into one stack near the enemy keep, since only a single stack can storm it.
+     const ec=capOf(1-p),dc=W.dist(t,ec)
+     if(dc<=2){
+      const friends=W.unitsAt(s,...t).filter(x=>x.owner===p).length
+      score+=1.5+friends*1.2+(dc===1?1:0)
+     }
+    }
     if(level!=='squire'){
      const mine=W.unitsAt(s,...t).filter(x=>x.owner===p).length+ids.length
-     if(danger>mine*2.2)score-=4+danger*.3
+     if(danger>mine*(2.2+bold*6))score-=4+danger*.3
      if(TERRAIN_DEF(th)>0)score+=.5
     }
     if(score>0.2&&(!best||score>best.score))best={score,t}
@@ -186,6 +211,13 @@ export function nextAction(s,level='warlord'){
   const defense=guardStrength(s,...myCap,p)
   if(threat(s,...myCap,p)*L.guard>defense&&gold>=3)return {kind:'buy',type:'foot',at:myCap}
   if(level!=='squire'&&capHex.walls<2&&threat(s,...myCap,p)>2&&gold>=W.FORT_COST)return {kind:'fortify',at:myCap}
+  // Wall a forward town so new troops start near the front instead of a week's march away.
+  if(level!=='squire'&&gold>=W.FORT_COST+3&&W.dist(front,capOf(1-p))>5){
+   const spots=Object.values(s.hexes).filter(h=>h.town&&h.owner===p&&h.town.capital==null&&!h.walls&&W.canFortify(s,h.q,h.r)
+    &&threat(s,h.q,h.r,p)<=guardStrength(s,h.q,h.r,p)+2)
+    .sort((a,b)=>W.dist([a.q,a.r],capOf(1-p))-W.dist([b.q,b.r],capOf(1-p)))
+   if(spots.length&&W.dist([spots[0].q,spots[0].r],capOf(1-p))<W.dist(front,capOf(1-p)))return {kind:'fortify',at:[spots[0].q,spots[0].r]}
+  }
   const mine=s.units.filter(u=>u.owner===p)
   const cats=mine.filter(u=>u.type==='catapult').length,knights=mine.filter(u=>u.type==='knight').length,foot=mine.length-cats-knights
   let type='foot'

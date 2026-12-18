@@ -23,12 +23,41 @@ const side=p=>W.SIDES[p]
 
 // ---------- Board ----------
 const allHexes=()=>Object.values(s.hexes)
-function viewBox(){
+function fullBox(){
  const xs=[],ys=[]
  for(const h of allHexes()){const [x,y]=A.center(h.q,h.r);xs.push(x);ys.push(y)}
  const pad=A.SIZE+14
  return [Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)-Math.min(...xs)+2*pad,Math.max(...ys)-Math.min(...ys)+2*pad]
 }
+// Zoom and pan. zoom 1 shows the whole map; at 2 or 3 a drag moves the view.
+let zoom=1,view=null
+function viewBox(){
+ const f=fullBox()
+ if(zoom===1||!view)return f
+ const w=f[2]/zoom,h=f[3]/zoom
+ view[0]=Math.max(f[0]+w/2,Math.min(f[0]+f[2]-w/2,view[0]))
+ view[1]=Math.max(f[1]+h/2,Math.min(f[1]+f[3]-h/2,view[1]))
+ return [view[0]-w/2,view[1]-h/2,w,h]
+}
+function setZoom(z){
+ const f=fullBox()
+ if(!view||zoom===1){const c=sel?A.center(sel.q,sel.r):A.center(...W.CAPITALS[mode==='local'?s.player:0]);view=[...c]}
+ zoom=z;render()
+}
+let drag=null,dragged=false
+$('#board').addEventListener('pointerdown',e=>{if(zoom>1&&!e.target.closest('.zoom'))drag={x:e.clientX,y:e.clientY,v:[...view]};dragged=false})
+addEventListener('pointermove',e=>{
+ if(!drag)return
+ const svg=$('#board svg'),k=viewBox()[2]/svg.getBoundingClientRect().width
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ if(!dragged&&Math.hypot(dx,dy)<8)return
+ dragged=true
+ view=[drag.v[0]-dx*k,drag.v[1]-dy*k]
+ svg.setAttribute('viewBox',viewBox().join(' '))
+})
+addEventListener('pointerup',()=>{drag=null})
+$('#board').addEventListener('click',e=>{if(dragged){e.stopImmediatePropagation();dragged=false}},true)
+
 function overlays(){
  let out=''
  if(sel){
@@ -67,7 +96,8 @@ function drawBoard(){
  }
  let units=''
  for(const h of hexes){const here=W.unitsAt(s,h.q,h.r);if(here.length)units+=A.tokens(h,here)}
- $('#board svg')?.remove()
+ $('#board svg')?.remove();$('#board .zoom')?.remove();$('#board').classList.toggle('zoomed',zoom>1)
+ $('#board').insertAdjacentHTML('beforeend',`<div class="zoom"><button data-z="in" aria-label="Zoom in" ${zoom>=3?'disabled':''}>+</button><button data-z="out" aria-label="Zoom out" ${zoom<=1?'disabled':''}>−</button></div>`)
  $('#board').insertAdjacentHTML('afterbegin',`<svg viewBox="${vb.join(' ')}" role="img" aria-label="War map">${A.defs()}
  <rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="#eadcb4"/>
  ${body}<g pointer-events="none">${hexes.map(A.townName).join('')}</g><g pointer-events="none">${units}</g><g pointer-events="none">${overlays()}</g>
@@ -173,6 +203,7 @@ $('#board').addEventListener('click',e=>{
  chosen=new Set(W.unitsAt(s,q,r).filter(u=>u.owner===s.player&&!u.moved).map(u=>u.id))
  render()
 })
+$('#board').addEventListener('click',e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(z)setZoom(z==='in'?Math.min(3,zoom+1):Math.max(1,zoom-1))})
 $('#info').addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b||busy)return
