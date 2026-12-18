@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: a buzz for hits
+- While sound is on, phones that can vibrate give a short buzz when a stone lands, a fire pot bursts or a battle starts. It is off when sound is off or the phone asks for reduced motion.
+
 ## 2026-12-18: new app icon
 - The app icon now matches the parchment map: a catapult lobbing a stone at Ember's keep inside a parchment hex, in place of the old navy and gold one.
 

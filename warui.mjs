@@ -11,6 +11,8 @@ function noise(len){const b=actx.createBuffer(1,actx.sampleRate*len,actx.sampleR
 function env(peak,len,t0=actx.currentTime){const g=actx.createGain();g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+len);g.connect(actx.destination);return g}
 function sound(kind){
  if(!soundOn)return
+ // A short buzz on phones that support it, for the heavy hits. It follows the sound setting.
+ const buzz={thud:40,fire:[30,40,30],clash:25}[kind];if(buzz&&navigator.vibrate&&!reduced())try{navigator.vibrate(buzz)}catch{}
  try{
   actx??=new AudioContext();if(actx.state==='suspended')actx.resume()
   const t=actx.currentTime
