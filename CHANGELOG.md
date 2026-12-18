@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: campaign balance
+- In Crown Crossing (war 4 of the campaign) the Captain holds the town with one footman instead of two. In test games a steady player won it about 1 time in 4 instead of 1 in 5, so the climb to the last war is smoother.
+
 ## 2026-12-18: hints
 - A Hint button (or the h key) asks the Warlord what it would do next in your place. A march or attack is drawn as a blue arrow with the troops already selected, a catapult target gets a blue ring (the aim is still yours), and a muster or wall says where. Asking never changes the dice. The end screen counts hints used.
 

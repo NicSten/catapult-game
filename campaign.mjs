@@ -12,7 +12,7 @@ export const CHAPTERS=[
   ember:{walls:[[3,-4,2],[5,-2,2]],units:[['foot',3,-4],['foot',5,-2]]}},
  {title:'Crown Crossing',foe:'captain',map:'classic',gold:5,
   intro:'The Captain has seized Crown Crossing, the richest town in the middle of the map. Take it back.',
-  ember:{own:[[0,0]],units:[['foot',0,0],['foot',0,0]]}},
+  ember:{own:[[0,0]],units:[['foot',0,0]]}},
  {title:'The Last Siege',foe:'warlord',map:'wild',gold:13,
   intro:'One war left. The Warlord has rebuilt Ember Keep to full strength and brought a second catapult and more knights. End this.',
   ember:{walls:[[5,-5,4]],units:[['catapult',5,-5],['knight',5,-5]]}}
