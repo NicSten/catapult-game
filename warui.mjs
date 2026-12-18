@@ -331,7 +331,7 @@ function drawInfo(){
  }
  const h=W.hexAt(s,sel.q,sel.r),here=W.unitsAt(s,sel.q,sel.r)
  const bonus=W.defenseBonus(s,sel.q,sel.r)
- let html=`<h2>${h.town?h.town.name:W.TERRAIN[h.terrain].name}</h2><div class="muted">${W.TERRAIN[h.terrain].name}${h.town?' · pays '+h.town.value:''}${h.owner!=null?' · '+side(h.owner):''}${h.walls?' · walls '+h.walls:''}${bonus?' · defenders +'+bonus:''}</div>`
+ let html=`<h2>${h.town?h.town.name:W.TERRAIN[h.terrain].name}</h2><div class="muted">${W.TERRAIN[h.terrain].name}${!W.TERRAIN[h.terrain].pass?' · no troops can enter':W.TERRAIN[h.terrain].stop&&!h.town?' · a march stops here':''}${h.town?' · pays '+h.town.value:''}${h.owner!=null?' · '+side(h.owner):''}${h.walls?' · walls '+h.walls:''}${bonus?' · defenders +'+bonus:''}</div>`
  if(here.length){
   const mine=here[0].owner===s.player&&human()
   html+='<div class="units">'+here.map(u=>{

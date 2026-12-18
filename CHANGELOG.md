@@ -4,6 +4,7 @@
 - A third map. The Greywater is the Old Frontier with a river along its middle. Troops can't enter the river: they cross at four fords, where they have to stop, or through Westwatch, Crown Crossing and Eastwatch, which stand on bridges.
 - Catapults shoot across the river, so wars there turn into sieges of the crossings. In test games more of them run to the round limit.
 - Fire pots that land in the river go out, as they do in a lake.
+- The hex panel now says when troops can't enter a hex (river, lake, mountains) or must stop there (fords, forests, hills).
 
 ## 2026-12-18: two new medals
 - Hardened host: win with 8 or more veterans still standing.
