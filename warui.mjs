@@ -513,8 +513,20 @@ async function cpuTurn(){
  if(s.winner!==null)return victory()
  toast('Your turn. Round '+s.round+'. You collect '+W.income(s,0)+' gold.')
 }
+// ---------- Your record against each general ----------
+const RECKEY='rival-keeps-record'
+const record=()=>{try{return JSON.parse(localStorage.getItem(RECKEY))||{}}catch{return {}}}
+function noteResult(w){
+ if(mode==='local'||s.recorded)return
+ s.recorded=true
+ const r=record(),k=r[mode]??={won:0,lost:0,drawn:0}
+ k[w===0?'won':w<0?'drawn':'lost']++
+ if(camp&&w===0&&camp.chapter===CHAPTERS.length-1)r.campaigns=(r.campaigns||0)+1
+ localStorage.setItem(RECKEY,JSON.stringify(r))
+}
 function victory(){
  const w=s.winner
+ noteResult(w)
  $('#passok').hidden=false
  sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
  $('#passtitle').textContent=w<0?'A draw':mode==='local'?side(w)+' wins the war!':w===0?'Victory!':'Defeat'
@@ -538,8 +550,12 @@ $('#soundbtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('rival-keeps-s
 soundLabel()
 $('#mapsel').value=localStorage.getItem('rival-keeps-map')||'classic'
 function campLabel(){
- const c=campProgress()
+ const c=campProgress(),r=record()
  $('#campbtn').innerHTML=c.chapter||c.boons.length?'<b>Border campaign</b> · continue with war '+(c.chapter+1)+' of '+CHAPTERS.length:'<b>Border campaign</b> · five wars in a row, each harder, with boons'
+ for(const b of document.querySelectorAll('#modes [data-mode]')){
+  const k=r[b.dataset.mode],tag=b.querySelector('.rec')||b.appendChild(Object.assign(document.createElement('small'),{className:'rec'}))
+  tag.textContent=b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
+ }
  $('#camprestart').hidden=!c.chapter
 }
 function openModes(){campLabel();$('#modes').showModal()}

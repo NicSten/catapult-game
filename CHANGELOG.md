@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: your record
+- New war shows how many wars you have won and lost against each general, and how many times you have won the Border campaign. The record stays on your device.
+
 ## 2026-12-18: rams
 - New unit: the ram (4 gold, moves 1, defends 1). It can't attack alone, but while a ram is still with an attacking stack, walls give the defenders no bonus. The battle report says when the ram breaks the gate and when it falls.
 - Computer generals buy rams once their front nears enemy walls and bring them to assaults. Keeps now fall far more often in Warlord against Warlord games (about 7 in 10 instead of 2 in 10), so fewer wars drag to the round limit.
