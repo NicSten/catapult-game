@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: Ember's turn in a line
+- When your turn starts, the message first says what Ember did: towns taken, battles won or lost, troops its catapults knocked out, walls cracked and troops mustered. The red-arrow tip now shows only in the first rounds.
+
 ## 2026-12-18: campaign balance
 - In Crown Crossing (war 4 of the campaign) the Captain holds the town with one footman instead of two. In test games a steady player won it about 1 time in 4 instead of 1 in 5, so the climb to the last war is smoother.
 

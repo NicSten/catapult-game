@@ -589,8 +589,34 @@ $('#endturn').onclick=()=>{
 }
 let hurry=false
 const pause=ms=>wait(hurry?0:ms)
+// One line on what Ember did, read from its log entries for the turn.
+function turnRecap(lines){
+ const took=[],won=[],lost=[];let crushed=0,cracked=0,burned=0,mustered=0
+ for(const t of lines){
+  let m
+  if(m=t.match(/ takes (.+)$/))took.push(m[1])
+  else if(m=t.match(/ wins the battle at (.+) with /))won.push(m[1])
+  else if(m=t.match(/^Blue holds (.+?)\. /))lost.push(m[1])
+  else if(/ catapult crushes (?!its own)/.test(t))crushed++
+  else if(/ catapult cracks the walls/.test(t))cracked++
+  else if(m=t.match(/ fire pot burns (\d+)/))burned+=+m[1]
+  else if(/ musters /.test(t))mustered++
+ }
+ const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0]
+ const parts=[]
+ if(took.length)parts.push('took '+list([...new Set(took)]))
+ const wonOnly=won.filter(p=>!took.includes(p))
+ if(wonOnly.length)parts.push('won a battle at '+list([...new Set(wonOnly)]))
+ if(lost.length)parts.push('was beaten back at '+list([...new Set(lost)]))
+ const hits=crushed+burned
+ if(hits)parts.push('knocked out '+hits+' of your troops with catapults')
+ if(cracked)parts.push('cracked '+(cracked===1?'one wall':cracked+' walls'))
+ if(mustered)parts.push('mustered '+mustered+(mustered===1?' troop':' troops'))
+ if(!parts.length)return 'Ember only marched. '
+ return 'Ember '+list(parts)+'. '
+}
 async function cpuTurn(){
- const game=s
+ const game=s,logStart=s.log.length
  trail=[]
  busy=true;hurry=false;render()
  toast('The '+LEVELS[mode].name+' is moving… tap the map to hurry them')
@@ -618,7 +644,8 @@ async function cpuTurn(){
  sel=null;lastShot=null;busy=false
  save();render()
  if(s.winner!==null)return victory()
- toast('Your turn. Round '+s.round+'. You collect '+(W.income(s,0)+(s.weather==='harvest'?3:0))+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')+(trail.length?' Red arrows show what Ember just did.':''))
+ const recap=turnRecap(s.log.slice(logStart).filter(l=>l.player===1).map(l=>l.text))
+ toast(recap+'Your turn. Round '+s.round+'. You collect '+(W.income(s,0)+(s.weather==='harvest'?3:0))+' gold.'+(s.weather?' '+W.WEATHER[s.weather].name+': '+W.WEATHER[s.weather].text:'')+(trail.length&&s.round<=3?' Red arrows show what Ember just did.':''))
 }
 // ---------- Your record against each general ----------
 const RECKEY='rival-keeps-record'
