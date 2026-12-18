@@ -200,3 +200,24 @@ console.log('War rules passed')
  assert.ok(h.Knights>g.Knights&&g.Catapult>h.Catapult,'horse lords buy knights, siege masters catapults')
  console.log('Tempers passed')
 }
+
+// Every general, temper and map, played to the end: no negative gold, no troops on lakes or mountains,
+// no hex shared by both sides, walls within limits.
+{
+ const {nextAction,apply,TEMPERS}=await import('./warai.mjs')
+ const lv=['squire','captain','warlord','overlord'],tk=[null,...Object.keys(TEMPERS)]
+ for(let g=0;g<24;g++){
+  const s=W.newGame(90000+g,5+(g%9),g%2?'wild':'classic');s.temper=[tk[g%4],tk[(g>>2)%4]]
+  let steps=0
+  while(s.winner===null){
+   assert.ok(steps++<3000,'war ends')
+   const a=nextAction(s,lv[(g+s.player)%4]);if(!a){W.endTurn(s);continue}
+   apply(s,a)
+   assert.ok(s.gold.every(x=>x>=0))
+   const by={};for(const u of s.units){assert.ok(W.TERRAIN[W.hexAt(s,u.q,u.r).terrain].pass);(by[u.q+','+u.r]??=new Set()).add(u.owner)}
+   assert.ok(Object.values(by).every(o=>o.size===1),'no shared hex')
+   assert.ok(Object.values(s.hexes).every(h=>h.walls>=0&&h.walls<=W.MAX_WALLS))
+  }
+ }
+ console.log('Whole wars passed')
+}

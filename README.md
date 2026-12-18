@@ -45,5 +45,5 @@ See [CHANGELOG.md](CHANGELOG.md) for rule and app fixes.
 
 - `node test.mjs` checks legality, simultaneous resolution, symmetry, damage accounting and tiebreakers.
 - `node captain-test.mjs` plays 1,000 seeded matches and checks adaptive targeting and final-round choices.
-- `node war-test.mjs` checks the war map's symmetry, income, movement, battles, catapult throws, wind, capture, the round limit, wild maps, fire pots, every campaign war, rams, weather and the danger view.
+- `node war-test.mjs` checks the war map's symmetry, income, movement, battles, catapult throws, wind, capture, the round limit, wild maps, fire pots, every campaign war, rams, weather, the danger view, tempers, and two dozen whole wars between every kind of general checked step by step.
 - `python browser-test.py` runs the standalone duel HTML in headless Chromium with Python Playwright. Supply the duel's URL (ending in duel.html) as the first argument to test a running copy instead. The checks include keyboard focus, narrow screens, reduced motion, hidden dice during handoffs, the battle log and rematches.
