@@ -306,6 +306,7 @@ export function move(s,q,r,ids,to){
  const place=h.town?h.town.name:TERRAIN[h.terrain].name.toLowerCase()
  const proven=(result.won?result.attackers:[]).filter(u=>VET_KINDS.includes(u.type)&&!u.vet)
  for(const u of proven)u.vet=true
+ if(proven.length)((s.stats??=newStats()).vets??=[0,0])[p]+=proven.length
  if(result.won){
   for(const u of result.attackers){u.q=tq;u.r=tr}
   log(s,SIDES[p]+' wins the battle at '+place+' with '+result.attackers.length+' left'+(proven.length?'; '+proven.length+' become veterans':''))

@@ -5,6 +5,7 @@
 - Only attackers earn it, so a stack that holds a walled town does not grow stronger every turn. In tests, the Warlord and the campaigns stayed about as hard as before.
 - The Veteran knights boon now gives a veteran knight.
 - Battle reports now show each die's target as it was in that battle.
+- The battle report says when your troops become veterans, the end-of-war table counts veterans earned, and the computer now weighs veterans a little higher when it picks catapult targets.
 
 ## 2026-12-18: Ember's general speaks
 - After some of its turns, Ember's general has a line for you on the Orders card: when it takes a town, when your defenders throw it back, when its stones knock out your troops or crack your walls, or when one side pulls far ahead. The Squire talks like a nervous beginner. Pass-and-play wars stay quiet.

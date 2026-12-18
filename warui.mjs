@@ -448,7 +448,8 @@ function showBattle(b,att,def,bonus,to){
    D=D.slice(r.aHits);A=A.slice(r.dHits)
    return html
   })
-  const result=(b.won?side(ap)+' takes '+place+' with '+countText(b.attackers)+' left.':side(dp)+' holds '+place+(b.defenders.length?' with '+countText(b.defenders)+' left.':', though every defender fell.'))
+  const fresh=b.won?att.filter(u=>!u.vet&&b.attackers.some(x=>x.id===u.id)&&b.attackers.find(x=>x.id===u.id).vet).length:0
+  const result=(b.won?side(ap)+' takes '+place+' with '+countText(b.attackers)+' left.'+(fresh?' '+(fresh===1?'One becomes a veteran':fresh+' become veterans')+' (★).':''):side(dp)+' holds '+place+(b.defenders.length?' with '+countText(b.defenders)+' left.':', though every defender fell.'))
   let i=0,timer=null
   const step=()=>{
    if(i<rows.length){sound('clash');$('#brounds').insertAdjacentHTML('beforeend',rows[i++]);$('#brounds').scrollTop=1e6;timer=setTimeout(step,reduced()||hurry?0:550)}
@@ -866,7 +867,7 @@ function victory(){
  const row=(label,k,f=v=>v)=>`<tr><td>${label}</td><td>${f(0)}</td><td>${f(1)}</td></tr>`
  $('#passbody').innerHTML=lastLog().replace(/</g,'&lt;')+(st?`<table class="stats"><tr><th></th><th>Blue</th><th>Ember</th></tr>
   ${row('Catapult hits','hits',p=>st.hits[p]+' of '+st.shots[p])}${row('Battles won','won',p=>st.won[p]+' of '+st.battles[p])}
-  ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
+  ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}${st.vets?row('Veterans earned','vets',p=>st.vets[p]):''}
   ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}${s.hints?' · hints used: '+s.hints:''}</p>`+replayMap()+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}

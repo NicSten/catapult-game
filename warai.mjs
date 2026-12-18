@@ -51,7 +51,7 @@ function shotValue(s,u,[q,r]){
  const near=s.units.filter(x=>x.owner===p&&x.type!=='catapult'&&W.dist([x.q,x.r],[q,r])<=2).length
  if(h.walls>0&&h.owner===1-p)v=(h.town?.capital===1-p?5:3)+near*.6
  else if(here.length&&here[0].owner===1-p){
-  v=here.reduce((n,x)=>n+W.UNITS[x.type].cost,0)/here.length+(here.some(x=>x.type==='catapult')?1.5:0)
+  v=here.reduce((n,x)=>n+W.UNITS[x.type].cost+(x.vet?1.5:0),0)/here.length+(here.some(x=>x.type==='catapult')?1.5:0)
  }else if(here.length)return -9
  if(v<=0)return 0
  // Do not risk landing on our own troops just short of or past the target.
@@ -77,7 +77,7 @@ function fireValue(s,u,[q,r]){
 
 function battleValue(s,[q,r],p){
  const h=W.hexAt(s,q,r)
- let v=W.unitsAt(s,q,r).reduce((n,u)=>n+W.UNITS[u.type].cost,0)
+ let v=W.unitsAt(s,q,r).reduce((n,u)=>n+W.UNITS[u.type].cost+(u.vet?1.5:0),0)
  if(h.town)v+=h.town.value*3
  if(h.town?.capital===1-p)v+=100
  return v
@@ -105,7 +105,7 @@ function goalFor(s,u,bold=0){
 // How bold to be this turn. A general that is behind late in the war, or has the bigger army, takes riskier fights.
 function boldness(s,p,level){
  if(level==='squire')return 0
- const army=q=>s.units.filter(u=>u.owner===q).reduce((n,u)=>n+W.UNITS[u.type].cost,0)
+ const army=q=>s.units.filter(u=>u.owner===q).reduce((n,u)=>n+W.UNITS[u.type].cost+(u.vet?1:0),0)
  const ratio=army(p)/Math.max(1,army(1-p))
  let b=0
  if(ratio>1.3)b+=.08
