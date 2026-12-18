@@ -12,7 +12,7 @@ function player(style,a,b,dice,r){
  return {index,type,target,dice,card}
 }
 for(const hard of [false,true]){
- console.log(hard?'Veteran':'Solo','  score% draws% rounds comeback% limit%')
+ console.log(hard?'Veteran':'Rookie','  score% draws% rounds comeback% limit%')
  for(const style of styles){
   let state=seed,wins=0,draws=0,total=0,trailing=0,recovered=0,limit=0
   const die=()=>1+Math.floor((state=Math.imul(1664525,state)+1013904223>>>0)*6/2**32)

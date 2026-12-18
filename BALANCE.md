@@ -1,6 +1,6 @@
 # Siege balance trials
 
-The first pass tested 10,000 games per matchup with seed 1234. The final comparison used a separate seed, 87113, with 25,000 games per matchup, 14 matchups and two builds. Both builds used the same dice streams. Each match reserves ten rounds of rolls including unused rerolls. The baseline is commit b8cc1d1. The new columns include the audit fixes for full buildings and rally-aware targeting. The simulation still labels Rookie as Solo.
+The first pass tested 10,000 games per matchup with seed 1234. The final comparison used a separate seed, 87113, with 25,000 games per matchup, 14 matchups and two builds. Both builds used the same dice streams. Each match reserves ten rounds of rolls including unused rerolls. The baseline is commit b8cc1d1. The new columns include the audit fixes for full buildings and rally-aware targeting.
 
 The score is Blue wins plus half of draws as a percentage. Draws and match lengths appear separately. These scripted players measure specific choices and cannot estimate human win rates. In particular, mirror uses each build’s own Veteran policy for Blue, so only the Veteran mirror has identical opponents.
 

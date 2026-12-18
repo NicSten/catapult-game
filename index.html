@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rival Keeps</title>
+<!--app--><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#222c43"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Rival Keeps"><!--/app-->
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf1da;color:#202941;font: bold 16px system-ui}main{margin:auto;width:min(1200px,96%);padding:18px 0}
 header,.line,.stats,.controls,.dice{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -79,9 +80,10 @@ button:focus-visible{outline:3px solid #2464bc;outline-offset:4px}
 <dialog id="rules"><h2>Bring down Ember Keep</h2>
 <p>You command Blue Keep against the computer. Captain studies your last three builds and targets. All computer opponents lock in their orders before you roll. For two players, open the mode menu and choose Pass and play. Take turns locking in secret orders. Reduce your rival to zero or lead on health after round 10. If both keeps fall together, whoever dealt more damage past zero wins. Exact ties are draws.</p>
 <p>Pick one die to build. The other powers your catapult. Once per round you can reroll the selected die, then choose again.</p>
-<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
+<p>Build with 1–2, 3–4 or 5–6 to add 1, 2 or 3 forge points respectively. Walls add 2, 3 or 4 points, plus one more if you have no forge. They absorb damage first and cap at 6. A full building can't be picked unless both are full. Any standing forge adds 2 power, even on the turn you build it. Forge strength caps at 5.</p>
 <p><b>Rally</b> gives you +1 power if you start a round at least 3 health behind. The preview includes this bonus, even if you use Masons.</p>
 <p>Aim at the keep for direct damage or raid the forge to destroy its bonus. Excess damage reaches the keep. Both sides build before firing simultaneously. The rival plans without seeing your move.</p>
-<p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24. Each tactic can be used once per match.</p>
+<p>Choose at most one tactic per round. Tap again to cancel. Barrage adds 3 power. High arc skips walls and leaves them standing. Masons restore up to 4 health before impact, capped at 24, so they can't be played at full health. Each tactic can be used once per match.</p>
 <button onclick="rules.close()">Back to battle</button></dialog>
-<script type="module" src="game.mjs"></script></html>
+<script type="module" src="game.mjs"></script>
+<!--app--><script>if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js')</script><!--/app--></html>
