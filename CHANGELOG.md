@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18: fire pots
+
+- Catapults can now throw a fire pot instead of a stone, picked in the aiming window. A fire pot costs 3 gold and leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields for good. Stones stay free and are still the way to break walls.
+- This gives you an answer to a huge stack sitting in a forest or behind walls. The Captain and Warlord use fire pots too, about 13 a war each when two Warlords meet; the Squire sticks to stones.
+- I first tried 2 gold with a 2 in 5 burn chance. That made fire pots the answer to everything and pushed the Warlord mirror to 30 wins against 10, so I cut it back.
+- Fire pots fly orange, land with a roar, and mark the map in orange.
+
 ## 2026-12-18: undo
 
 - An Undo button next to End turn takes back your last march, purchase or wall, one step at a time, until you roll a battle or fire a catapult. Dice and throws can't be taken back, so nobody can reroll a bad battle. The u key and Ctrl+Z do the same.

@@ -102,3 +102,19 @@ console.log('War rules passed')
  assert.ok(sigs.size>35)
  console.log('Wild maps passed')
 }
+
+// Fire pots: cost gold, leave walls, burn forests to fields.
+{
+ const t=W.newGame(5)
+ const cat=t.units.find(u=>u.owner===0&&u.type==='catapult')
+ t.hexes['-3,3'].terrain='forest'
+ W.addUnit(t,'foot',1,-3,3,false);W.addUnit(t,'foot',1,-3,3,false);W.addUnit(t,'foot',1,-3,3,false)
+ const g=t.gold[0],a=45,len=W.euclid([cat.q,cat.r],[-3,3])
+ const shot=W.fire(t,cat.id,[-3,3],a,W.idealPower(a,len,W.tailwind(t,[cat.q,cat.r],[-3,3])),'fire')
+ assert.equal(t.gold[0],g-W.FIRE_COST)
+ if(shot.land[0]===-3&&shot.land[1]===3)assert.equal(t.hexes['-3,3'].terrain,'plain')
+ const poor=W.newGame(6);poor.gold[0]=1
+ const c2=poor.units.find(u=>u.owner===0&&u.type==='catapult')
+ assert.throws(()=>W.fire(poor,c2.id,[-3,3],45,50,'fire'))
+ console.log('Fire pots passed')
+}

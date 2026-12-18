@@ -15,6 +15,7 @@ function sound(kind){
   const t=actx.currentTime
   if(kind==='whoosh'){const n=noise(.6),f=actx.createBiquadFilter();f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(1600,t+.5);n.connect(f).connect(env(.25,.6));n.start()}
   if(kind==='thud'){const n=noise(.5),f=actx.createBiquadFilter();f.type='lowpass';f.frequency.value=260;n.connect(f).connect(env(.9,.5));n.start();const o=actx.createOscillator();o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(40,t+.3);o.connect(env(.5,.35));o.start();o.stop(t+.4)}
+  if(kind==='fire'){const n=noise(.9),f=actx.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=.7;n.connect(f).connect(env(.5,.9));n.start()}
   if(kind==='splash'){const n=noise(.3),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=900;n.connect(f).connect(env(.25,.3));n.start()}
   if(kind==='clash'){const n=noise(.12),f=actx.createBiquadFilter();f.type='highpass';f.frequency.value=2500;n.connect(f).connect(env(.35,.12));n.start();for(const fr of [1180,1730]){const o=actx.createOscillator();o.type='triangle';o.frequency.value=fr;o.connect(env(.08,.25));o.start();o.stop(t+.3)}}
   if(kind==='horn'||kind==='dirge'){const notes=kind==='horn'?[262,330,392,523]:[392,349,311,262];notes.forEach((fr,i)=>{const o=actx.createOscillator(),f=actx.createBiquadFilter();o.type='sawtooth';o.frequency.value=fr;f.type='lowpass';f.frequency.value=1200;o.connect(f).connect(env(.18,.45,t+i*.22));o.start(t+i*.22);o.stop(t+i*.22+.5)})}
@@ -127,7 +128,7 @@ function overlays(){
   const [x1,y1]=A.center(...lastShot.from),[x2,y2]=A.center(...lastShot.land)
   const mx=(x1+x2)/2,my=Math.min(y1,y2)-Math.hypot(x2-x1,y2-y1)*.35
   out+=`<path class="shot" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/>`
-  if(lastShot.fresh){out+=`<g class="splash"><circle cx="${x2}" cy="${y2}" r="16" fill="#7a2410" opacity=".5"/><path d="M${x2-12} ${y2-12}l24 24M${x2+12} ${y2-12}l-24 24" stroke="#2a1a0c" stroke-width="3"/></g>`;lastShot.fresh=false}
+  if(lastShot.fresh){out+=`<g class="splash"><circle cx="${x2}" cy="${y2}" r="16" fill="${lastShot.ammo==='fire'?'#e0601c':'#7a2410'}" opacity=".55"/><path d="M${x2-12} ${y2-12}l24 24M${x2+12} ${y2-12}l-24 24" stroke="#2a1a0c" stroke-width="3"/></g>`;lastShot.fresh=false}
   else out+=`<path d="M${x2-6} ${y2-6}l12 12M${x2+6} ${y2-6}l-12 12" stroke="#7a2410" stroke-width="2.5" pointer-events="none"/>`
  }
  return out
@@ -374,16 +375,16 @@ function drawAim(ball){
  // Previous throw from this catapult
  const prev=throws[u.id]
  if(prev){arc(prev.length,prev.angle,'rgba(59,42,26,.45)',[5,5]);ctx.fillStyle='#3b2a1a';ctx.textAlign='center';ctx.fillText('last: '+prev.angle+'°, '+prev.power,X0+prev.length*PX,GROUND-6)}
- if(ball)arc(ball.length,ball.angle,'#2a1a0c',[],ball.t)
+ if(ball)arc(ball.length,ball.angle,'#2a1a0c',[],ball.t,ball.ammo==='fire'?'#e0601c':'#2a1a0c')
 }
-function arc(L,angleDeg,color,dash,t=1){
+function arc(L,angleDeg,color,dash,t=1,ballColor='#2a1a0c'){
  const tan=Math.tan(angleDeg*Math.PI/180),Lp=Math.max(.01,L)*PX
  const at=f=>{const x=Lp*f;return [X0+x,GROUND-12+12*f-x*tan*(1-f)*.55]}
  ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.lineWidth=2;ctx.beginPath()
  const steps=60,last=Math.round(steps*t)
  for(let i=0;i<=last;i++){const [x,y]=at(i/steps);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
  ctx.stroke();ctx.setLineDash([])
- if(t<1){const [x,y]=at(last/steps);ctx.fillStyle='#2a1a0c';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill()}
+ if(t<1){const [x,y]=at(last/steps);ctx.fillStyle=ballColor;ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill()}
 }
 function aimText(){
  $('#angleout').textContent=$('#angle').value+'°'
@@ -399,6 +400,9 @@ function openAim(u,to){
  $('#aimtitle').textContent='Aim at '+(h.town?h.town.name:'the '+W.TERRAIN[h.terrain].name.toLowerCase())+' · '+aimState.length.toFixed(1)+' hexes'
  const prev=throws[u.id]
  if(prev){$('#angle').value=prev.angle;$('#power').value=prev.power}
+ const canFire=s.gold[s.player]>=W.FIRE_COST
+ $('#ammofire').disabled=!canFire
+ if(!canFire)document.querySelector('input[name=ammo][value=stone]').checked=true
  $('#aimhint').textContent='A full-power throw at 45° in still air carries about '+W.MAX_THROW+' hexes. Throws are never quite the same twice.'
  $('#loose').disabled=false
  $('#aim').showModal()
@@ -409,13 +413,14 @@ $('#loose').onclick=async()=>{
  const {u,to}=aimState
  const angle=+$('#angle').value,power=+$('#power').value
  $('#loose').disabled=true
- const shot=W.fire(s,u.id,to,angle,power)
+ const ammo=document.querySelector('input[name=ammo]:checked').value
+ const shot=W.fire(s,u.id,to,angle,power,ammo)
  undo=[]
  sound('whoosh')
  throws[u.id]={angle,power,length:shot.length}
  const frames=reduced()?1:36
- for(let i=1;i<=frames;i++){drawAim({length:shot.length,angle,t:i/frames});await new Promise(r=>requestAnimationFrame(r))}
- sound(shot.effect==='off'||W.hexAt(s,...shot.land)?.terrain==='lake'?'splash':'thud')
+ for(let i=1;i<=frames;i++){drawAim({length:shot.length,angle,t:i/frames,ammo});await new Promise(r=>requestAnimationFrame(r))}
+ sound(shot.effect==='off'||W.hexAt(s,...shot.land)?.terrain==='lake'?'splash':ammo==='fire'?'fire':'thud')
  await wait(350)
  $('#aim').close()
  aiming=null;lastShot={...shot,fresh:true}
@@ -451,7 +456,7 @@ async function cpuTurn(){
   const battleInfo=a.kind==='move'&&big&&!hurry?{att:s.units.filter(u=>a.ids.includes(u.id)),def:W.unitsAt(s,...a.to),bonus:W.defenseBonus(s,...a.to)}:null
   const res=apply(s,a)
   if(battleInfo&&res.battle){render();await showBattle(res.battle,battleInfo.att,battleInfo.def,battleInfo.bonus,a.to);continue}
-  if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null;sound('thud')}
+  if(a.kind==='fire'){lastShot={...res,fresh:true};sel=null;sound(a.ammo==='fire'?'fire':'thud')}
   else if(a.kind==='move'){sel={q:a.to[0],r:a.to[1]};lastShot=null}
   render()
   if(a.kind!=='move'||res.battle||lastLog().includes('takes'))toast(lastLog(),2200)

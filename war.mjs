@@ -301,9 +301,15 @@ export function landing(from,to,length){
  const q=from[0]+(to[0]-from[0])*t,r=from[1]+(to[1]-from[1])*t
  return roundHex(q,r,-q-r)
 }
-export function fire(s,id,to,angle,power){
+// Fire pots cost gold. They leave walls standing but can burn every unit on the hex, and they burn forests to fields.
+export const FIRE_COST=3, BURN_CHANCE=0.25
+export function fire(s,id,to,angle,power,ammo='stone'){
  const u=s.units.find(u=>u.id===id)
  if(!u||!targets(s,u).some(([a,b])=>a===to[0]&&b===to[1]))throw Error('Cannot fire there')
+ if(ammo==='fire'){
+  if(s.gold[s.player]<FIRE_COST)throw Error('Fire pots cost '+FIRE_COST+' gold')
+  s.gold[s.player]-=FIRE_COST
+ }
  angle=Math.max(15,Math.min(75,+angle));power=Math.max(0,Math.min(100,+power))
  const from=[u.q,u.r]
  const length=Math.max(0,carry(angle,power,tailwind(s,from,to))+gauss(s)*0.12)
@@ -311,10 +317,27 @@ export function fire(s,id,to,angle,power){
  u.fired=u.moved=true
  s.shots++
  stat(s,'shots',s.player)
- const shot={from,to,angle,power,length,land:[lq,lr],effect:'miss'}
+ const shot={from,to,angle,power,length,land:[lq,lr],effect:'miss',ammo}
  if(!inBoard(lq,lr)){shot.effect='off';log(s,SIDES[s.player]+' catapult overshoots the map');return shot}
  const h=hexAt(s,lq,lr),here=unitsAt(s,lq,lr)
  const place=h.town?h.town.name:TERRAIN[h.terrain].name.toLowerCase()
+ if(ammo==='fire'){
+  if(h.terrain==='lake'){log(s,SIDES[s.player]+' fire pot sinks in the '+place)}
+  else{
+   const burned=here.filter(()=>random(s)<BURN_CHANCE)
+   s.units=s.units.filter(x=>!burned.includes(x))
+   shot.victims=burned.map(x=>({type:x.type,owner:x.owner}))
+   for(const x of burned)stat(s,'lost',x.owner)
+   const forest=h.terrain==='forest'
+   if(forest)h.terrain='plain'
+   shot.effect=burned.length?'burn':forest?'scorch':'miss'
+   if(burned.length)shot.victim=shot.victims[0]
+   log(s,SIDES[s.player]+' fire pot '+(burned.length?'burns '+burned.length+' of '+here.length+' units at '+place:here.length?'lands among the troops at '+place+' but nobody burns':'lands on empty '+place)+(forest?', and the forest burns to fields':''))
+  }
+  shot.hit=lq===to[0]&&lr===to[1]
+  if(shot.hit&&shot.effect!=='miss')stat(s,'hits',s.player)
+  return shot
+ }
  if(h.walls>0){
   h.walls--
   shot.effect='walls'

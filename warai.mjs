@@ -52,6 +52,18 @@ function shotValue(s,u,[q,r]){
  return v
 }
 
+function fireValue(s,u,[q,r]){
+ const p=s.player,h=W.hexAt(s,q,r),here=W.unitsAt(s,q,r)
+ if(s.gold[p]<W.FIRE_COST||h.terrain==='lake'||!here.length||here[0].owner===p)return 0
+ let v=here.reduce((n,x)=>n+W.UNITS[x.type].cost,0)*W.BURN_CHANCE+(h.terrain==='forest'?2:0)-W.FIRE_COST*.6
+ const from=[u.q,u.r],d=W.euclid(from,[q,r])
+ for(const off of [-.8,.8]){
+  const [a,b]=W.landing(from,[q,r],d+off)
+  if(W.inBoard(a,b)&&W.occupant(s,a,b)===p)v-=4
+ }
+ return v
+}
+
 function battleValue(s,[q,r],p){
  const h=W.hexAt(s,q,r)
  let v=W.unitsAt(s,q,r).reduce((n,u)=>n+W.UNITS[u.type].cost,0)
@@ -104,10 +116,11 @@ export function nextAction(s,level='warlord'){
  for(const u of fresh(s,p).filter(u=>u.type==='catapult'&&!u.fired)){
   for(const t of W.targets(s,u)){
    const v=shotValue(s,u,t)
-   if(v>1&&(!shot||v>shot.v))shot={v,u,t}
+   if(v>1&&(!shot||v>shot.v))shot={v,u,t,ammo:'stone'}
+   if(level!=='squire'){const f=fireValue(s,u,t);if(f>1&&(!shot||f>shot.v))shot={v:f,u,t,ammo:'fire'}}
   }
  }
- if(shot)return {kind:'fire',id:shot.u.id,to:shot.t,...aimFor(s,[shot.u.q,shot.u.r],shot.t,level)}
+ if(shot)return {kind:'fire',id:shot.u.id,to:shot.t,ammo:shot.ammo,...aimFor(s,[shot.u.q,shot.u.r],shot.t,level)}
 
  // 2. Attacks with good odds, best value first.
  const need=garrisonNeed(s,p,level)
@@ -230,7 +243,7 @@ export function nextAction(s,level='warlord'){
 const TERRAIN_DEF=h=>W.TERRAIN[h.terrain].defense+(h.walls>0?1:0)
 
 export function apply(s,a){
- if(a.kind==='fire')return W.fire(s,a.id,a.to,a.angle,a.power)
+ if(a.kind==='fire')return W.fire(s,a.id,a.to,a.angle,a.power,a.ammo)
  if(a.kind==='move')return W.move(s,a.from[0],a.from[1],a.ids,a.to)
  if(a.kind==='buy')return W.buy(s,a.type,...a.at)
  if(a.kind==='fortify')return W.fortify(s,...a.at)
