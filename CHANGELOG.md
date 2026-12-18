@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-18: the Ember March
+- A second campaign opens once you win the Border campaign: five hard wars in Ember country, against the Warlord (as a horse lord and then a siege master) and then the Overlord.
+- You start it with the boons you carried out of the Border and earn one more after each win. Each campaign keeps its own progress and its own count of wins.
+- In test games with four carried boons, the steady stand-in player wins the five wars about 80%, 60%, 38%, 32% and 37% of the time.
+
 ## 2026-12-18: phone layout
 - On phones the Orders card and the End turn button now sit right under the map, so you see your orders without scrolling. Gold and the muster list follow, and the wind card goes last.
 - The opening message is shorter: it names the general and its temper, and the Orders card gives the details.

@@ -119,13 +119,14 @@ console.log('War rules passed')
  console.log('Fire pots passed')
 }
 
-// Border campaign: every chapter builds a sound war, boons apply, and the computer can finish each one.
+// Both campaigns: every chapter builds a sound war, boons apply, and the computer can finish each one.
 {
- const {CHAPTERS,BOONS,chapterGame,boonChoices}=await import('./campaign.mjs')
+ const {CAMPAIGNS,BOONS,chapterGame,boonChoices}=await import('./campaign.mjs')
  const {playTurn}=await import('./warai.mjs')
  const all=Object.keys(BOONS)
+ for(const id in CAMPAIGNS){const CHAPTERS=CAMPAIGNS[id].chapters
  for(let i=0;i<CHAPTERS.length;i++){
-  const plain=chapterGame(70+i,i),boosted=chapterGame(70+i,i,all)
+  const plain=chapterGame(70+i,i,[],id),boosted=chapterGame(70+i,i,all,id)
   assert.equal(plain.chapter,i)
   assert.equal(plain.map,CHAPTERS[i].map)
   assert.equal(boosted.gold[0],plain.gold[0]+4)
@@ -136,9 +137,12 @@ console.log('War rules passed')
   assert.ok(plain.units.filter(u=>u.owner===0).every(u=>!u.moved),'Blue can act on turn one')
   const ch=boonChoices(i,['knights'])
   assert.equal(ch.length,3);assert.equal(new Set(ch).size,3)
-  const g=chapterGame(90+i,i,['knights'])
+  assert.equal(plain.temper?.[1],CHAPTERS[i].temper)
+  const g=chapterGame(90+i,i,['knights'],id)
   while(g.winner===null)playTurn(g,g.player?CHAPTERS[i].foe:'captain')
- }
+ }}
+ assert.equal(CAMPAIGNS.march.chapters.length,5)
+ assert.equal(W.hexAt(chapterGame(1,3,[],'march'),0,0).owner,1)
  const c4=chapterGame(1,3);assert.equal(W.hexAt(c4,0,0).owner,1)
  console.log('Campaign passed')
 }

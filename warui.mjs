@@ -1,7 +1,7 @@
 import * as W from './war.mjs'
 import {nextAction,apply,LEVELS,TEMPERS} from './warai.mjs'
 import * as A from './warart.mjs'
-import {CHAPTERS,BOONS,chapterGame,boonChoices} from './campaign.mjs'
+import {CAMPAIGNS,BOONS,chapterGame,boonChoices} from './campaign.mjs'
 
 const $=q=>document.querySelector(q)
 const SAVE='rival-keeps-war'
@@ -44,7 +44,7 @@ const temperTag=()=>{const t=TEMPERS[s.temper?.[1]];return t?.mix?', '+t.name+',
 const temperLine=()=>{const t=TEMPERS[s.temper?.[1]];return t&&t.mix?' and is '+t.name+' this war: '+t.text:t?' and '+t.text+' this war':''}
 function newWar(m){
  undo=[];busy=false;hurry=true;hint=null
- if(m==='campaign')return startChapter()
+ if(m==='campaign'||m==='march')return startChapter(m==='march'?'march':'border')
  camp=null
  if(m==='daily'){
   mode='captain';const date=today()
@@ -61,52 +61,58 @@ function newWar(m){
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+temperTag()+' commands Ember.')
 }
 // ---------- The Border Campaign ----------
+// Two campaigns: the Border, and the Ember March that opens once the Border is won.
+// Each keeps its own progress. The March starts with the boons you carried at the end of the Border.
 const CAMPKEY='rival-keeps-campaign'
-const campProgress=()=>{try{const c=JSON.parse(localStorage.getItem(CAMPKEY));if(c&&c.chapter<CHAPTERS.length)return c}catch{}return {chapter:0,boons:[]}}
-const setProgress=c=>localStorage.setItem(CAMPKEY,JSON.stringify(c))
+const campOf=id=>CAMPAIGNS[id||'border']
+const chaptersOf=id=>campOf(id).chapters
+const marchOpen=()=>{const r=record();return !!(r.campaigns||r.marchBoons||localStorage.getItem(CAMPAIGNS.march.key))}
+const campProgress=(id='border')=>{try{const c=JSON.parse(localStorage.getItem(campOf(id).key));if(c&&c.chapter<chaptersOf(id).length)return c}catch{}return {chapter:0,boons:id==='march'?(record().marchBoons||[]):[]}}
+const setProgress=(c,id='border')=>localStorage.setItem(campOf(id).key,JSON.stringify(c))
 const boonList=b=>b.length?b.map(k=>BOONS[k].name).join(', '):'none yet'
 // A won war leaves a boon to choose. It is saved first, so a closed page still offers it next time.
-function boonPicker(c){
+function boonPicker(c,id){
  $('#passok').hidden=true
  setTimeout(()=>document.querySelectorAll('[data-boon]').forEach(b=>b.onclick=()=>{
-  setProgress({chapter:c.chapter,boons:[...c.boons,b.dataset.boon]})
-  $('#pass').close();$('#passok').hidden=false;$('#passok').textContent='Take command';startChapter()
+  setProgress({chapter:c.chapter,boons:[...c.boons,b.dataset.boon]},id)
+  $('#pass').close();$('#passok').hidden=false;$('#passok').textContent='Take command';startChapter(id)
  }))
  return '<p><b>Choose a boon for the rest of the campaign.</b> It stays with you in every war from now on.</p><div class="boons">'+
   c.pick.map(k=>`<button data-boon="${k}"><b>${BOONS[k].name}</b><br><small>${BOONS[k].text}</small></button>`).join('')+'</div>'
 }
-function startChapter(){
- const c=campProgress(),ch=CHAPTERS[c.chapter]
+function startChapter(id='border'){
+ const list=chaptersOf(id),c=campProgress(id),ch=list[c.chapter]
  if(c.pick){
-  $('#passtitle').textContent='The Border campaign'
-  $('#passbody').innerHTML='<p>You won war '+c.chapter+' of '+CHAPTERS.length+'.</p>'+boonPicker(c)
+  $('#passtitle').textContent=campOf(id).title
+  $('#passbody').innerHTML='<p>You won war '+c.chapter+' of '+list.length+'.</p>'+boonPicker(c,id)
   $('#pass').showModal();return
  }
- camp={chapter:c.chapter,boons:c.boons}
- mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+ camp={id,chapter:c.chapter,boons:c.boons}
+ mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons,id);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
  save();render()
- $('#passtitle').textContent='War '+(c.chapter+1)+' of '+CHAPTERS.length+': '+ch.title
+ $('#passtitle').textContent=(id==='march'?'Ember March, war ':'War ')+(c.chapter+1)+' of '+list.length+': '+ch.title
  $('#passbody').innerHTML=`<p>${ch.intro}</p><p class="muted">Opponent: the ${LEVELS[mode].name}${ch.temper?', '+TEMPERS[ch.temper].name:''} · ${ch.map==='wild'?'Wild lands':'The Old Frontier'}<br>Your boons: ${boonList(c.boons)}</p>`
  $('#passok').textContent='To war';$('#passok').hidden=false
  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command'}
  $('#pass').showModal()
 }
 function campaignEnd(w){
- const c={chapter:camp.chapter,boons:camp.boons},last=c.chapter===CHAPTERS.length-1
+ const id=camp.id||'border',list=chaptersOf(id),c={chapter:camp.chapter,boons:camp.boons},last=c.chapter===list.length-1
  if(w!==0){
   $('#passok').textContent='Fight it again'
-  $('#passok').onclick=()=>{$('#pass').close();startChapter()}
+  $('#passok').onclick=()=>{$('#pass').close();startChapter(id)}
   return '<p>The campaign waits on this war. Fight it again, with the same boons, or start something else from New war.</p>'
  }
  if(last){
-  localStorage.removeItem(CAMPKEY)
+  localStorage.removeItem(campOf(id).key)
   $('#passok').textContent='New war'
   $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
-  return '<p><b>The Border Campaign is won.</b> Ember is beaten in all five wars. Boons you carried: '+boonList(c.boons)+'.</p>'
+  return id==='march'?'<p><b>The Ember March is won.</b> Ember Keep has fallen, the Overlord is beaten, and the war is over for good. Boons you carried: '+boonList(c.boons)+'.</p>'
+   :'<p><b>The Border Campaign is won.</b> Ember is beaten in all five wars. Boons you carried: '+boonList(c.boons)+'.</p><p>A new campaign is open: <b>the Ember March</b>, five hard wars in Ember country against the Warlord and the Overlord. Your boons march with you. Find it under New war.</p>'
  }
  const next={chapter:c.chapter+1,boons:c.boons,pick:boonChoices(c.chapter,c.boons)}
- setProgress(next)
- return boonPicker(next)
+ setProgress(next,id)
+ return boonPicker(next,id)
 }
 const human=()=>mode==='local'||s.player===0
 const side=p=>W.SIDES[p]
@@ -139,8 +145,9 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18b',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18c',NEWSKEY='rival-keeps-seen'
 const NEWS=[
+ 'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'Weather: some rounds bring calm, gale, fog, mud or a harvest.',
  "Today's war: one shared map a day, with your best result and a streak.",
  'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
@@ -299,7 +306,7 @@ function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name+(TEMPERS[s.temper?.[1]]?.mix?' ('+TEMPERS[s.temper[1]].name.replace(/^a /,'')+')':''):'Blue · You'
- const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
+ const where=camp?(camp.id==='march'?'March ':'War ')+(camp.chapter+1)+' of '+chaptersOf(camp.id).length+': '+chaptersOf(camp.id)[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
  $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp&&!s.daily?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
@@ -694,7 +701,7 @@ function noteResult(w){
  const got=w===0&&s.stats?MEDALS.filter(m=>m.won(s.stats,s,lastLog().includes('captures the enemy keep'))):[]
  r.medals??={};for(const m of got)r.medals[m.id]=(r.medals[m.id]||0)+1
  s.medals=got.map(m=>m.id)
- if(camp&&w===0&&camp.chapter===CHAPTERS.length-1)r.campaigns=(r.campaigns||0)+1
+ if(camp&&w===0&&camp.chapter===chaptersOf(camp.id).length-1){if(camp.id==='march')r.marches=(r.marches||0)+1;else{r.campaigns=(r.campaigns||0)+1;r.marchBoons=camp.boons}}
  if(s.daily){
   const d=r.day?.date===s.daily?r.day:(r.day={date:s.daily,tries:0,best:null})
   d.tries++
@@ -781,20 +788,24 @@ $('#speedbtn').onclick=()=>{fastTurns=!fastTurns;localStorage.setItem('rival-kee
 speedLabel()
 $('#mapsel').value=localStorage.getItem('rival-keeps-map')||'classic'
 function campLabel(){
- const c=campProgress(),r=record()
- $('#campbtn').innerHTML=c.chapter||c.boons.length?'<b>Border campaign</b> · continue with war '+(c.chapter+1)+' of '+CHAPTERS.length:'<b>Border campaign</b> · five wars in a row, each harder, with boons'
+ const c=campProgress(),r=record(),mc=campProgress('march')
+ $('#campbtn').innerHTML=c.chapter||c.boons.length?'<b>Border campaign</b> · continue with war '+(c.chapter+1)+' of '+chaptersOf().length:'<b>Border campaign</b> · five wars in a row, each harder, with boons'
+ const open=marchOpen();$('#marchbtn').disabled=!open
+ $('#marchbtn').innerHTML=!open?'<b>Ember March</b> · win the Border campaign to open it':localStorage.getItem(CAMPAIGNS.march.key)?'<b>Ember March</b> · continue with war '+(mc.chapter+1)+' of '+chaptersOf('march').length:'<b>Ember March</b> · five hard wars in Ember country, with your boons'
  for(const b of document.querySelectorAll('#modes [data-mode]')){
   const k=r[b.dataset.mode],tag=b.querySelector('.rec')||b.appendChild(Object.assign(document.createElement('small'),{className:'rec'}))
   const d=r.day?.date===today()?r.day:null
-  tag.textContent=b.dataset.mode==='daily'?(d?(d.best?'Won today in '+rounds(d.best):'Tried '+d.tries+(d.tries===1?' time':' times')+' today'):(r.streak?.count>1?r.streak.count+' days in a row':'')):b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
+  tag.textContent=b.dataset.mode==='daily'?(d?(d.best?'Won today in '+rounds(d.best):'Tried '+d.tries+(d.tries===1?' time':' times')+' today'):(r.streak?.count>1?r.streak.count+' days in a row':'')):b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):b.dataset.mode==='march'?(r.marches?'Won '+r.marches+(r.marches===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
  }
  $('#camprestart').hidden=!c.chapter
+ $('#marchrestart').hidden=!mc.chapter
  const got=MEDALS.filter(m=>r.medals?.[m.id])
  $('#medalline').innerHTML=got.length||r.captain||r.squire||r.warlord||r.overlord?'Medals: '+(got.length?got.map(m=>'<span class="medal" title="'+m.text+'">★ '+m.name+'</span>').join(' '):'none yet')+' <span class="muted">('+got.length+' of '+MEDALS.length+')</span>':''
 }
 function openModes(){campLabel();$('#modes').showModal()}
 $('#newgame').onclick=openModes
 $('#camprestart').onclick=()=>{if(confirm('Start the campaign over from the first war? Your boons will be lost.')){localStorage.removeItem(CAMPKEY);campLabel()}}
+$('#marchrestart').onclick=()=>{if(confirm('Start the Ember March over from its first war? It starts again with the boons you carried out of the Border campaign.')){localStorage.removeItem(CAMPAIGNS.march.key);campLabel()}}
 $('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
 $('#howto').onclick=()=>$('#rules').showModal()
 $('#logbtn').onclick=()=>{

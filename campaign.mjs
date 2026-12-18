@@ -18,6 +18,29 @@ export const CHAPTERS=[
   ember:{walls:[[5,-5,4]],units:[['catapult',5,-5],['knight',5,-5]]}}
 ]
 
+// The Ember March: unlocked by winning the Border campaign. Five hard wars in Ember's own country.
+export const MARCH=[
+ {title:'Over the Border',foe:'warlord',map:'classic',gold:15,
+  intro:'The border is safe at last. Now carry the war into Ember country. The Warlord holds the line and has walled Cinderholt.',
+  ember:{walls:[[3,-4,2]]}},
+ {title:'The Ashen Hills',foe:'warlord',map:'wild',gold:15,temper:'horse',
+  intro:'Beyond the border the land turns wild and broken. The Warlord rides out to meet you with a host of knights.'},
+ {title:'The Fortress Line',foe:'warlord',map:'classic',gold:9,temper:'siege',
+  intro:'Ember has walled Cinderholt, Emberfall and Smeltby and garrisoned all three. The Warlord means to grind you down with stones.',
+  ember:{walls:[[3,-4,2],[5,-2,2],[1,-3,2]],units:[['foot',3,-4],['foot',5,-2],['foot',1,-3]]}},
+ {title:'The Burning Crown',foe:'overlord',map:'classic',gold:9,
+  intro:'The Overlord itself takes the field and holds Crown Crossing, the richest town on the map. Win it back.',
+  ember:{own:[[0,0]],units:[['foot',0,0],['foot',1,0]]}},
+ {title:'Emberfall Keep',foe:'overlord',map:'wild',gold:20,
+  intro:'The last war of the March. The Overlord waits behind the full walls of Ember Keep with catapults and knights. Take it and the war is over for good.',
+  ember:{walls:[[5,-5,4]],units:[['catapult',5,-5],['knight',5,-5],['catapult',4,-5]]}}
+]
+
+export const CAMPAIGNS={
+ border:{name:'Border campaign',title:'The Border campaign',key:'rival-keeps-campaign',chapters:CHAPTERS},
+ march:{name:'Ember March',title:'The Ember March',key:'rival-keeps-march',chapters:MARCH}
+}
+
 export const BOONS={
  chest:{name:'War chest',text:'Start each war with 4 more gold.'},
  knights:{name:'Veteran knights',text:'An extra knight waits at your keep.'},
@@ -28,8 +51,8 @@ export const BOONS={
 
 
 // Builds the war for one chapter, with every boon the player has earned so far.
-export function chapterGame(seed,i,boons=[]){
- const ch=CHAPTERS[i]
+export function chapterGame(seed,i,boons=[],id='border'){
+ const list=CAMPAIGNS[id].chapters,ch=list[i]
  const s=W.newGame(seed,ch.gold,ch.map)
  const e=ch.ember||{}
  for(const [q,r] of e.own||[])W.hexAt(s,q,r).owner=1
@@ -43,7 +66,7 @@ export function chapterGame(seed,i,boons=[]){
   if(b==='levy'){W.addUnit(s,'foot',0,-5,2,false);W.addUnit(s,'foot',0,-5,2,false)}
  }
  s.chapter=i
- if(CHAPTERS[i].temper)s.temper=[null,CHAPTERS[i].temper]
+ if(ch.temper)s.temper=[null,ch.temper]
  if(s.stats?.trend)s.stats.trend[0]=[W.income(s,0),W.income(s,1)]
  return s
 }
