@@ -699,10 +699,11 @@ function trendChart(){
 
 function victory(){
  const w=s.winner
- const again=!camp&&s.map==='wild'&&s.mapSeed!=null&&mode
+ const wild=s.map==='wild'&&s.mapSeed!=null,again=!camp&&mode
  $('#passalt').hidden=!again
- $('#passalt').textContent=s.daily?"Try today's war again":'Same map again'
- if(s.daily)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';newWar('daily')}
+ $('#passalt').textContent=s.daily?"Try today's war again":wild?'Same map again':'Rematch'
+ if(!s.daily&&!wild)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='classic';newWar(again)}
+ else if(s.daily)$('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';newWar('daily')}
  else $('#passalt').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';$('#mapsel').value='wild';sharedSeed=s.mapSeed;newWar(again)}
  noteResult(w)
  $('#passok').hidden=false

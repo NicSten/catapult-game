@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: rematch
+- After a war on the Old Frontier, a Rematch button starts another against the same opponent (or the same two players).
+
 ## 2026-12-18: the Overlord
 - A fourth computer general for experts. The Overlord thinks like the Warlord, aims more steadily and starts with 12 gold instead of 5. In test games the Warlord itself, playing Blue, won about half the time against it. Beating it earns the new Overlord's crown medal (and Warlord's bane).
 
