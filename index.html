@@ -91,7 +91,7 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 .sharednote{background:#f3e1a8;border:1px solid #b39d6c;border-radius:6px;padding:6px 10px}
 #modes button.linkish{width:auto;margin:-4px 0 8px;padding:2px 8px;font-size:13px}
 .boons{display:grid;gap:8px;margin-top:8px}.boons button{text-align:left}
-.rules p{margin:.5em 0}.rules table{border-collapse:collapse;font-size:14px}.rules td,.rules th{border:1px solid #b39d6c;padding:3px 7px}
+.rules p{margin:.5em 0}.rules h3{margin:1em 0 .2em;font-size:17px;border-bottom:1px solid #b39d6c}.rules table{border-collapse:collapse;font-size:14px}.rules td,.rules th{border:1px solid #b39d6c;padding:3px 7px}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#2a1a0cf0;color:#f6ecd0;padding:8px 14px;border-radius:6px;font-size:15px;max-width:90%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.show{opacity:1}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
@@ -150,27 +150,29 @@ button.linkish{padding:2px 8px;font-size:13px}#turn .linkish{margin-top:4px}
 <p><b>Goal:</b> take the enemy keep. If nobody has after 15 rounds, the side whose towns pay more gold wins.</p>
 <p><b>Your turn:</b> you collect gold from every town you hold, then do things in any order. Click one of your hexes to select its troops. Golden hexes show where they can march. Red dashed hexes are battles. Each unit acts once per turn.</p>
 <p><b>Moving:</b> footmen and catapults move 1 hex, knights 2. Forests, hills and towns you don't hold end a march. Mountains and lakes block it. A stack moves at the pace of its slowest unit; tap unit chips to leave some behind.</p>
+<p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>
 <p><b>Battles:</b> everyone rolls a die each round. A roll at or under a unit's number is a hit, shown filled in on the battle report. Hits remove the cheapest units first, and rounds go on until one side is gone. Defenders get +1 in forests, on hills and behind walls (a hit needs 5 or less at most). The preview shows your chance of winning before you commit.</p>
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr><tr><td>Ram</td><td>4</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Rams</b> can't fight on their own, but they can join an attack. While a ram is still standing with the attackers, the defenders get no bonus from walls. Hits take footmen first, then rams, so bring footmen to shield it.</p>
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops. A fire pot costs 3 gold: it leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields.</p>
-<p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
-<p><b>Firing range:</b> under New war, practise aiming on ten targets at different distances and winds. A stone that lands within half a hex of the flag scores. It doesn't touch the war you are fighting, and your best score is kept.</p>
-<p><b>Ember March:</b> win the Border campaign and a second campaign opens: five hard wars in Ember country against the Warlord and then the Overlord. You start it with the boons you carried out of the Border, and earn more as you go.</p>
 <p><b>Weather:</b> from round 2, about half the rounds bring weather for both sides: Calm (no wind), Gale (strong wind), Fog (catapults reach one hex less), Mud (knights move 1) or Harvest (3 extra gold each). The wind card shows it.</p>
-<p><b>Speed:</b> the Ember button at the top switches the computer's turns between normal and fast. Fast skips the battle reports for its attacks; the start-of-turn message and the war log still say what happened. You can also tap the map during its turn to hurry it.</p>
+<p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides. In a Wild lands war, Share map gives you a link that opens the same map for someone else.</p>
 <p><b>Tempers:</b> the Captain, the Warlord and the Overlord each bring a temper to a war, shown in the Orders card. A horse lord rides hard with knights and picks risky fights. A siege master masses catapults and rams and guards its keep. A steady general fights by the book. Today's war gives everyone the same temper.</p>
+<h3>Ways to play</h3>
+<p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
+<p><b>Ember March:</b> win the Border campaign and a second campaign opens: five hard wars in Ember country against the Warlord and then the Overlord. You start it with the boons you carried out of the Border, and earn more as you go.</p>
+<p><b>Today's war:</b> each day brings one Wild lands map and its weather, the same for every player, against the Captain. The New war menu shows your best result today, and winning on days in a row builds a streak.</p>
+<p><b>Firing range:</b> under New war, practise aiming on ten targets at different distances and winds. A stone that lands within half a hex of the flag scores. It doesn't touch the war you are fighting, and your best score is kept.</p>
+<p><b>Medals:</b> beating the computer can earn medals: Swift siege (take the keep by round 8), Iron line (lose 3 troops or fewer), Eagle eye (6 in 10 catapult hits, at least 5 shots), Lord of the land (win at the round limit with twice Ember's income), Warlord's bane and Overlord's crown. New war shows the ones you hold.</p>
+<h3>Help while you play</h3>
 <p><b>Hint:</b> the Hint button asks the Warlord what it would do next in your place and draws it in blue. It names a target for a catapult but leaves the aiming to you. The war's end screen counts the hints you used.</p>
 <p><b>Danger view:</b> with nothing selected, tick Show where Ember can strike to outline every hex of yours that Ember's troops could attack or walk into next turn, and dot the ones in reach of its catapults. It ignores next round's weather.</p>
-<p><b>Today's war:</b> each day brings one Wild lands map and its weather, the same for every player, against the Captain. The New war menu shows your best result today, and winning on days in a row builds a streak.</p>
-<p><b>Medals:</b> beating the computer can earn medals: Swift siege (take the keep by round 8), Iron line (lose 3 troops or fewer), Eagle eye (6 in 10 catapult hits, at least 5 shots), Lord of the land (win at the round limit with twice Ember's income), Warlord's bane and Overlord's crown. New war shows the ones you hold.</p>
-<p><b>Keyboard:</b> Tab to the map, move between hexes with the arrow keys, and press Enter or Space to select or give an order.</p>
 <p><b>Undo:</b> marches, purchases and walls can be taken back with Undo (or the u key) until you roll a battle or fire a catapult.</p>
-<p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides. In a Wild lands war, Share map gives you a link that opens the same map for someone else.</p>
-<p><b>Phone:</b> use + and − on the map to zoom, and drag to move around. When aiming, − and + beside angle and power step them by one.</p>
+<p><b>Speed:</b> the Ember button at the top switches the computer's turns between normal and fast. Fast skips the battle reports for its attacks; the start-of-turn message and the war log still say what happened. You can also tap the map during its turn to hurry it.</p>
 <p><b>The computer's turn:</b> tap the map while it moves to skip the pauses.</p>
-<p><b>Mustering:</b> buy troops at your keep or any town you have walled. New troops can act next turn. Walls cost 4 gold for two points (four at most) and let a town muster troops.</p>
+<p><b>Phone:</b> use + and − on the map to zoom, and drag to move around. When aiming, − and + beside angle and power step them by one.</p>
+<p><b>Keyboard:</b> Tab to the map, move between hexes with the arrow keys, and press Enter or Space to select or give an order.</p>
 <div class="dialog-actions"><button onclick="this.closest('dialog').close()">To war</button></div></dialog>
 <script type="module" src="warui.mjs"></script>
 <!--app--><script>if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js')</script><!--/app-->

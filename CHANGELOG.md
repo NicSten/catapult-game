@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: How to play, in order
+- The rules now run in the order you need them: the core rules first (with mustering moved up beside moving), then a Ways to play section, then Help while you play.
+
 ## 2026-12-18: End turn in view on wide screens
 - On a laptop the End turn button sat below the fold under the muster list. It now comes right after your gold, so it's on screen without scrolling.
 
