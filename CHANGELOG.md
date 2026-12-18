@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: way back from the Classic duel
+- The Classic duel had no link back to Siege War, so on a phone the only way back was the browser's back button. A "Play Siege War" button now sits at the bottom of the duel page.
+
 ## 2026-12-18: firing range
 - New under New war: a firing range with ten targets at random distances and winds. Land a stone within half a hex of the flag to score. Your best score is kept, and the war you are fighting is left as it is.
 
