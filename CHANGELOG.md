@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: firing range
+- New under New war: a firing range with ten targets at random distances and winds. Land a stone within half a hex of the flag to score. Your best score is kept, and the war you are fighting is left as it is.
+
 ## 2026-12-18: the Ember March
 - A second campaign opens once you win the Border campaign: five hard wars in Ember country, against the Warlord (as a horse lord and then a siege master) and then the Overlord.
 - You start it with the boons you carried out of the Border and earn one more after each win. Each campaign keeps its own progress and its own count of wins.

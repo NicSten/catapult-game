@@ -145,9 +145,10 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18c',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18d',NEWSKEY='rival-keeps-seen'
 const NEWS=[
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
+ 'A firing range under New war, to practise your aim without touching your war.',
  'Weather: some rounds bring calm, gale, fog, mud or a harvest.',
  "Today's war: one shared map a day, with your best result and a streak.",
  'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
@@ -519,7 +520,7 @@ function drawAim(ball){
  if(Math.abs(tail)>=.05){ctx.strokeStyle='#7a2410';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(wx+20,40);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,40);ctx.stroke()
   ctx.beginPath();ctx.moveTo(wx+20+dir*(Math.abs(tail)*45+9),40);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,34);ctx.lineTo(wx+20+dir*Math.abs(tail)*45,46);ctx.fillStyle='#7a2410';ctx.fill()}
  // Previous throw from this catapult
- const prev=throws[u.id]
+ const prev=aimState.practice?aimState.prev:throws[u.id]
  if(prev){arc(prev.length,prev.angle,'rgba(59,42,26,.45)',[5,5]);ctx.fillStyle='#3b2a1a';ctx.textAlign='center';ctx.fillText('last: '+prev.angle+'°, '+prev.power,X0+prev.length*PX,GROUND-6)}
  if(ball)arc(ball.length,ball.angle,'#2a1a0c',[],ball.t,ball.ammo==='fire'?'#e0601c':'#2a1a0c')
 }
@@ -563,8 +564,9 @@ function openAim(u,to){
  $('#aim').showModal()
  aimText()
 }
-$('#aimcancel').onclick=()=>{$('#aim').close();aiming=null;render()}
+$('#aimcancel').onclick=()=>{const p=aimState?.practice;$('#aim').close();if(p){endRange();return}aiming=null;render()}
 $('#loose').onclick=async()=>{
+ if(aimState?.practice)return rangeLoose()
  const {u,to}=aimState
  const angle=+$('#angle').value,power=+$('#power').value
  $('#loose').disabled=true
@@ -581,6 +583,52 @@ $('#loose').onclick=async()=>{
  aiming=null;lastShot={...shot,fresh:true}
  toast((shot.hit?'On target! ':'')+lastLog(),3600)
  afterAction()
+}
+
+// ---------- Firing range ----------
+// Practice aiming with no war at stake: ten targets at random distances and winds. Hits score; the best score is kept.
+const RANGEKEY='rival-keeps-range',RANGE_SHOTS=10
+const rangeBest=()=>+localStorage.getItem(RANGEKEY)||0
+function rangeTarget(){
+ const r=aimState
+ r.length=2+Math.floor(Math.random()*5);r.tail=Math.round((Math.random()*3.2-1.6)*10)/10
+ $('#aimtitle').textContent='Firing range · target '+(r.n+1)+' of '+RANGE_SHOTS+' · '+r.length+' hexes'
+ $('#loose').disabled=false;$('#loose').innerHTML='<b>Loose!</b>'
+ aimText()
+}
+function openRange(){
+ aimOpened=true
+ aimState={practice:true,u:{id:'range',owner:0},n:0,hits:0,prev:null}
+ $('#aim').classList.add('practice')
+ $('#aimhint').textContent='Land a stone within half a hex of the flag. '+(rangeBest()?'Your best is '+rangeBest()+' of '+RANGE_SHOTS+'.':'A full-power throw at 45° in still air carries about '+W.MAX_THROW+' hexes.')
+ $('#aimcancel').textContent='Leave the range'
+ $('#aim').showModal()
+ rangeTarget()
+}
+$('#aim').addEventListener('close',()=>{if(aimState?.practice)endRange()})
+function endRange(){$('#aim').classList.remove('practice');$('#aimcancel').textContent='Cancel';$('#loose').innerHTML='<b>Loose!</b>';aimState=null}
+async function rangeLoose(){
+ const r=aimState
+ if(r.n>=RANGE_SHOTS){r.n=0;r.hits=0;r.prev=null;$('#aimhint').textContent='Ten new targets. Good luck.';return rangeTarget()}
+ const angle=+$('#angle').value,power=+$('#power').value
+ $('#loose').disabled=true
+ let g=0;for(let i=0;i<6;i++)g+=Math.random();g-=3
+ const length=Math.max(0,W.carry(angle,power,r.tail)+g*0.12*Math.SQRT2)
+ sound('whoosh')
+ const frames=reduced()?1:36
+ for(let i=1;i<=frames;i++){drawAim({length,angle,t:i/frames,ammo:'stone'});await new Promise(res=>requestAnimationFrame(res))}
+ if(aimState!==r)return
+ const off=length-r.length,hit=Math.abs(off)<0.5
+ sound(hit?'thud':'splash')
+ if(hit)r.hits++
+ r.n++;r.prev={length,angle,power}
+ const say=(hit?'Hit! ':Math.abs(off)<1?'Close: ':'')+(hit?'':(off<0?'short by ':'long by ')+Math.abs(off).toFixed(1)+' hexes. ')+'Score: '+r.hits+' of '+r.n+'.'
+ if(r.n<RANGE_SHOTS){$('#aimhint').textContent=say;await wait(700);if(aimState===r)rangeTarget();return}
+ const best=rangeBest(),record=r.hits>best
+ if(record)localStorage.setItem(RANGEKEY,r.hits)
+ $('#aimhint').textContent=say+' '+(record?'A new best!':'Your best is '+best+' of '+RANGE_SHOTS+'.')
+ $('#aimtitle').textContent='Firing range · '+r.hits+' of '+RANGE_SHOTS+' on target'
+ $('#loose').disabled=false;$('#loose').innerHTML='<b>Shoot again</b>'
 }
 
 // ---------- Turns ----------
@@ -795,7 +843,7 @@ function campLabel(){
  for(const b of document.querySelectorAll('#modes [data-mode]')){
   const k=r[b.dataset.mode],tag=b.querySelector('.rec')||b.appendChild(Object.assign(document.createElement('small'),{className:'rec'}))
   const d=r.day?.date===today()?r.day:null
-  tag.textContent=b.dataset.mode==='daily'?(d?(d.best?'Won today in '+rounds(d.best):'Tried '+d.tries+(d.tries===1?' time':' times')+' today'):(r.streak?.count>1?r.streak.count+' days in a row':'')):b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):b.dataset.mode==='march'?(r.marches?'Won '+r.marches+(r.marches===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
+  tag.textContent=b.dataset.mode==='daily'?(d?(d.best?'Won today in '+rounds(d.best):'Tried '+d.tries+(d.tries===1?' time':' times')+' today'):(r.streak?.count>1?r.streak.count+' days in a row':'')):b.dataset.mode==='campaign'?(r.campaigns?'Won '+r.campaigns+(r.campaigns===1?' time':' times'):''):b.dataset.mode==='range'?(rangeBest()?'Your best: '+rangeBest()+' of '+RANGE_SHOTS:''):b.dataset.mode==='march'?(r.marches?'Won '+r.marches+(r.marches===1?' time':' times'):''):k?'You: '+k.won+' won, '+k.lost+' lost'+(k.drawn?', '+k.drawn+' drawn':''):''
  }
  $('#camprestart').hidden=!c.chapter
  $('#marchrestart').hidden=!mc.chapter
@@ -806,7 +854,7 @@ function openModes(){campLabel();$('#modes').showModal()}
 $('#newgame').onclick=openModes
 $('#camprestart').onclick=()=>{if(confirm('Start the campaign over from the first war? Your boons will be lost.')){localStorage.removeItem(CAMPKEY);campLabel()}}
 $('#marchrestart').onclick=()=>{if(confirm('Start the Ember March over from its first war? It starts again with the boons you carried out of the Border campaign.')){localStorage.removeItem(CAMPAIGNS.march.key);campLabel()}}
-$('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
+$('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m==='range'){$('#modes').close();openRange()}else if(m){$('#modes').close();newWar(m)}})
 $('#howto').onclick=()=>$('#rules').showModal()
 $('#logbtn').onclick=()=>{
  $('#log ol').innerHTML=[...s.log].reverse().map(l=>`<li class="${l.player?'e':'b'}">Round ${l.round}: ${l.text.replace(/</g,'&lt;')}</li>`).join('')||'<li>Nothing yet.</li>'
