@@ -189,3 +189,14 @@ console.log('War rules passed')
  assert.equal(s.player,0);assert.ok(s.units.find(u=>u.id===900).moved,'state untouched')
  console.log('Danger passed')
 }
+
+// Tempers change what a general musters, and a war with one still plays to the end.
+{
+ const {TEMPERS,playTurn}=await import('./warai.mjs')
+ assert.deepEqual(Object.keys(TEMPERS).sort(),['horse','siege','steady'])
+ const count=t=>{let c={Catapult:0,Knights:0};for(let g=0;g<6;g++){const s=W.newGame(800+g,5);s.temper=[null,t];while(s.winner===null)playTurn(s,'captain')
+  for(const l of s.log)if(l.player===1){const m=l.text.match(/musters (\w+)/);if(m&&m[1] in c)c[m[1]]++}}return c}
+ const h=count('horse'),g=count('siege')
+ assert.ok(h.Knights>g.Knights&&g.Catapult>h.Catapult,'horse lords buy knights, siege masters catapults')
+ console.log('Tempers passed')
+}

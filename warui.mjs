@@ -1,5 +1,5 @@
 import * as W from './war.mjs'
-import {nextAction,apply,LEVELS} from './warai.mjs'
+import {nextAction,apply,LEVELS,TEMPERS} from './warai.mjs'
 import * as A from './warart.mjs'
 import {CHAPTERS,BOONS,chapterGame,boonChoices} from './campaign.mjs'
 
@@ -40,21 +40,24 @@ const CPU_GOLD=5,LOCAL_GOLD=8
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const rounds=n=>n+(n===1?' round':' rounds')
 const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+const temperLine=()=>{const t=TEMPERS[s.temper?.[1]];return t&&t.mix?' and is '+t.name+' this war: '+t.text:t?' and '+t.text+' this war':''}
 function newWar(m){
  undo=[];busy=false;hurry=true;hint=null
  if(m==='campaign')return startChapter()
  camp=null
  if(m==='daily'){
   mode='captain';const date=today()
-  s=W.newGame(daySeed(date),CPU_GOLD,'wild');s.daily=date;sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+  s=W.newGame(daySeed(date),CPU_GOLD,'wild');s.daily=date;s.temper=[null,Object.keys(TEMPERS)[daySeed(date)%3]];sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
   save();render()
-  return toast("Today's war. Everyone gets this same map and weather today. Win in as few rounds as you can.")
+  return toast("Today's war. Everyone gets this same map, weather and Captain today. The Captain"+temperLine().replace(/^ and/,'')+'. Win in as few rounds as you can.')
  }
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map)
  const seed=map==='wild'&&sharedSeed!=null?sharedSeed:(Math.random()*2**32)>>>0;sharedSeed=null;$('#sharednote').hidden=true
  s=W.newGame(seed,m==='local'?LOCAL_GOLD:LEVELS[m].gold??CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+ // Each war the Captain and above bring a temper that shapes their army and how readily they fight.
+ if(m!=='local'&&m!=='squire')s.temper=[null,Object.keys(TEMPERS)[Math.floor(Math.random()*3)]]
  save();render()
- toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
+ toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember'+temperLine()+'.')
 }
 // ---------- The Border Campaign ----------
 const CAMPKEY='rival-keeps-campaign'
@@ -275,7 +278,7 @@ function windArrow(){
 function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
- const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
+ const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name+(TEMPERS[s.temper?.[1]]?.mix?' ('+TEMPERS[s.temper[1]].name.replace(/^a /,'')+')':''):'Blue · You'
  const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.daily?"Today's war":s.map==='wild'?'Wild lands':'Old Frontier'
  $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}${s.map==='wild'&&s.mapSeed!=null&&!camp&&!s.daily?' <button class="linkish" id="sharemap" title="Copy a link that opens this same map">Share map</button>':''}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
@@ -291,7 +294,8 @@ function drawInfo(){
  const box=$('#info')
  if(!sel){
   const foe=side(1-s.player)
-  box.innerHTML='<h2>Orders</h2><div class="muted">Select one of your hexes to give orders. Your keep is in the lower left.</div>'+
+  const t=mode!=='local'&&TEMPERS[s.temper?.[1]]
+  box.innerHTML='<h2>Orders</h2><div class="muted">Select one of your hexes to give orders. Your keep is in the lower left.</div>'+(t?`<div class="muted small">The ${LEVELS[mode].name} ${t.mix?'is '+t.name+' this war: '+t.text:t.text+' this war'}.</div>`:'')+
    (human()&&s.winner===null?`<label class="dangertoggle"><input type="checkbox" id="dangerbox"${showDanger?' checked':''}> Show where ${foe} can strike next turn</label>`+(showDanger?(()=>{const d=W.danger(s,s.player);return `<div class="muted small">${d.march.length||d.shots.length?`Red edges: ${foe} troops could attack or walk in (${d.march.length}). Red dots: in ${foe} catapult range (${d.shots.length}).`:`Nothing of yours is in ${foe}'s reach right now.`}</div>`})():''):'')
   $('#dangerbox')?.addEventListener('change',e=>{showDanger=e.target.checked;localStorage.setItem('rival-keeps-danger',showDanger?'on':'off');render()})
   return

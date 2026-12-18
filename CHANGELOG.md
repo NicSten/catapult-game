@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: tempers
+- Outside the campaign, the Captain, the Warlord and the Overlord bring a temper to each war: a horse lord (mostly knights, picks risky fights), a siege master (more catapults and rams, guards its keep) or steady. The start message and the Orders card say which. In test games each temper won about as often as the others, so it changes how a war plays rather than how hard it is. Today's war gives everyone the same temper.
+
 ## 2026-12-18: rematch
 - With sound on, a gale howls and a harvest jingles when your turn starts.
 - After a war on the Old Frontier, a Rematch button starts another against the same opponent (or the same two players).

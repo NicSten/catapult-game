@@ -9,6 +9,15 @@ export const LEVELS={
  overlord:{name:'Overlord',aim:1.5,nerve:0.66,guard:1.25,gold:12}
 }
 
+// A general's temper for one war, set by the app: bold ones take riskier fights and leave less at home,
+// wary ones wait for better odds and guard their keep harder. The Squire has no temper.
+export const TEMPERS={
+ horse:{name:'a horse lord',text:'it rides hard with knights and picks risky fights',nerve:-.06,guard:.8,mix:'horse'},
+ steady:{name:'steady',text:'fights by the book',nerve:0,guard:1},
+ siege:{name:'a siege master',text:'it masses catapults and rams, and guards its keep',nerve:.04,guard:1.1,mix:'siege'}
+}
+const tempered=(s,p,level)=>{const L=LEVELS[level],T=level==='squire'?null:TEMPERS[s.temper?.[p]];return T?{...L,nerve:L.nerve+T.nerve,guard:L.guard*T.guard,mix:T.mix}:L}
+
 const fresh=(s,p)=>s.units.filter(u=>u.owner===p&&!u.moved)
 const hasEnemy=(s,q,r,p)=>W.occupant(s,q,r)===1-p
 // Attack strength the enemy could bring to a hex next turn: units within two steps, knights count more.
@@ -77,7 +86,7 @@ function battleValue(s,[q,r],p){
 // Units the keep must keep at home, given what the enemy can bring.
 function garrisonNeed(s,p,level){
  const [q,r]=capOf(p)
- return threat(s,q,r,p)*LEVELS[level].guard
+ return threat(s,q,r,p)*tempered(s,p,level).guard
 }
 
 function goalFor(s,u,bold=0){
@@ -109,7 +118,7 @@ function boldness(s,p,level){
 
 export function nextAction(s,level='warlord'){
  if(s.winner!==null)return null
- const p=s.player,L0=LEVELS[level],bold=boldness(s,p,level)
+ const p=s.player,L0=tempered(s,p,level),bold=boldness(s,p,level)
  const L={...L0,nerve:L0.nerve-bold}
  const myCap=capOf(p)
 
@@ -241,9 +250,11 @@ export function nextAction(s,level='warlord'){
   // A ram once the front nears enemy walls, so a storm of the keep or a walled town doesn't face their cover.
   const wallsNear=Object.values(s.hexes).some(h=>h.owner===1-p&&h.walls>0&&W.dist([h.q,h.r],front)<=4)
   let type='foot'
-  if(level!=='squire'&&s.round>=5&&wallsNear&&rams<1+(s.round>=10?1:0)&&gold>=W.UNITS.ram.cost)type='ram'
-  else if(gold>=5&&cats<2+Math.floor(s.round/6))type='catapult'
-  else if(gold>=5&&knights<=foot)type='knight'
+  const siege=L.mix==='siege',horse=L.mix==='horse'
+  const catCap=siege?2+Math.floor(s.round/4):horse?2+Math.floor(s.round/8):2+Math.floor(s.round/6)
+  if(level!=='squire'&&s.round>=(siege?3:5)&&wallsNear&&rams<1+(s.round>=10||siege?1:0)&&gold>=W.UNITS.ram.cost)type='ram'
+  else if(gold>=5&&cats<catCap)type='catapult'
+  else if(gold>=5&&knights<=foot*(horse?2:siege?.6:1))type='knight'
   if(W.UNITS[type].cost<=gold)return {kind:'buy',type,at:front}
  }
  return null
