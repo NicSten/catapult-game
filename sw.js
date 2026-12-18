@@ -1,5 +1,5 @@
 // Network first, so a new push shows up on the next launch. The cache keeps the game playable offline.
-const CACHE='rival-keeps-v45'
+const CACHE='rival-keeps-v46'
 const FILES=['./','index.html','duel.html','warui.mjs','war.mjs','warai.mjs','warart.mjs','campaign.mjs','game.mjs','rules.mjs','captain.mjs','art.mjs','manifest.webmanifest',
  'icons/icon.svg','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png']
 self.addEventListener('install',e=>{

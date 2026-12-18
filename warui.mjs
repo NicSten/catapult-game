@@ -801,6 +801,7 @@ function victory(){
   ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}${s.hints?' · hints used: '+s.hints:''}</p>`+trendChart():'')+(s.medals?.length?'<p class="medals">'+s.medals.map(id=>{const m=MEDALS.find(m=>m.id===id);return `<span class="medal" title="${m.text}">★ ${m.name}</span>`}).join(' ')+'</p>':'')
  $('#passok').textContent='New war'
  $('#passok').onclick=()=>{$('#pass').close();$('#passalt').hidden=true;$('#passok').textContent='Take command';openModes()}
+ if(w===1&&mode!=='local'&&st){const tip=lessonTip(st);if(tip)$('#passbody').insertAdjacentHTML('beforeend','<p class="lesson"><b>For next time:</b> '+tip+'</p>')}
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
  if(s.daily&&mode!=='local'){
   const r=record(),d=r.day?.date===s.daily?r.day:null
@@ -808,6 +809,16 @@ function victory(){
  }
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
+}
+
+// After a defeat, one plain tip drawn from how the war went.
+function lessonTip(st){
+ const keep=lastLog().includes('captures the enemy keep')
+ if(st.shots[0]>=4&&st.hits[0]/st.shots[0]<.3)return 'Only '+st.hits[0]+' of your '+st.shots[0]+' stones hit. The firing range under New war is a quick way to sharpen your aim.'
+ if(st.bought[0]<st.bought[1]*.7)return 'Ember mustered '+st.bought[1]+' troops to your '+st.bought[0]+'. Spend your gold every turn, and take towns to earn more.'
+ if(keep)return 'Ember stormed your keep. Leave a few troops at home and wall it, and tick Show where Ember can strike to see the danger coming.'
+ if(st.towns[0]<st.towns[1])return 'Ember took '+st.towns[1]+' towns to your '+st.towns[0]+'. Towns pay every turn, so grab the near ones early.'
+ return 'Ember finished with more gold a turn. Hold more towns by round 15.'
 }
 
 // ---------- Sharing a Wild lands map ----------

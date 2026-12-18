@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: a tip after a defeat
+- Losing to the computer now ends with one tip drawn from how the war went: stones that mostly missed, fewer troops mustered than Ember, a stormed keep, or fewer towns held.
+
 ## 2026-12-18: a buzz for hits
 - While sound is on, phones that can vibrate give a short buzz when a stone lands, a fire pot bursts or a battle starts. It is off when sound is off or the phone asks for reduced motion.
 
