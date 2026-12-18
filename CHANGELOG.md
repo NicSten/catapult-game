@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: Greywater Sundays
+- Today's war is fought on the Greywater every Sunday. Other days still bring a Wild lands map.
+
 ## 2026-12-18: the computer marches around water
 - Ember now plans its marches by the real way round lakes, mountains and the Greywater river, not the straight line, so it heads for the fords and bridges instead of waiting on the bank. In test games against the old version it won 45 of 80 on the Greywater and played the same as before on the other maps.
 

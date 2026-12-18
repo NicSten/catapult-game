@@ -38,7 +38,9 @@ function load(){
 }
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
-// Today's war: one wild map a day, the same for everyone, against the Captain.
+// Today's war: one map a day, the same for everyone, against the Captain. Sundays are fought on the
+// Greywater; other days on a Wild lands map drawn from the date.
+const dayMap=date=>new Date(date+'T12:00:00').getDay()===0?'river':'wild'
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const rounds=n=>n+(n===1?' round':' rounds')
 const daySeed=date=>{let h=2166136261;for(const c of 'rival-keeps:'+date)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
@@ -50,7 +52,7 @@ function newWar(m){
  camp=null
  if(m==='daily'){
   mode='captain';const date=today()
-  s=W.newGame(daySeed(date),CPU_GOLD,'wild');s.daily=date;s.temper=[null,Object.keys(TEMPERS)[daySeed(date)%3]];sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
+  s=W.newGame(daySeed(date),CPU_GOLD,dayMap(date));s.daily=date;s.temper=[null,Object.keys(TEMPERS)[daySeed(date)%3]];sel=null;chosen.clear();aiming=null;throws={};lastShot=null;trail=[]
   save();render()
   return toast("Today's war. Everyone gets this same map, weather and Captain today. The Captain"+temperLine().replace(/^ and/,'')+'. Win in as few rounds as you can.')
  }
