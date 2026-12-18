@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18: the Border campaign
+- New war now offers the Border campaign: five wars in a row against Ember, from the Squire at the Fords of Ashford to the Warlord's last siege. Some wars start with Ember already holding walled towns or Crown Crossing.
+- After each victory you pick one of three boons (war chest, veteran knights, siege engineers, walls at Ashford, border levy) that stays for the rest of the campaign. Lose a war and you fight it again with the same boons.
+- Tuned so a steady player wins the first war almost always and the last about one time in four.
+- Fixed: a computer general with an empty enemy keep in reach now takes it and wins, instead of going after a smaller prize.
+- The map choice in New war now sits with the single wars, where it applies.
+
 ## 2026-12-18: keyboard play and a mid-turn fix
 
 - The map can be played from the keyboard: Tab to the map, arrow keys move between hexes, Enter or Space selects and gives orders, u undoes.

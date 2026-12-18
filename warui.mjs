@@ -1,6 +1,7 @@
 import * as W from './war.mjs'
 import {nextAction,apply,LEVELS} from './warai.mjs'
 import * as A from './warart.mjs'
+import {CHAPTERS,BOONS,chapterGame,boonChoices} from './campaign.mjs'
 
 const $=q=>document.querySelector(q)
 const SAVE='rival-keeps-war'
@@ -24,20 +25,60 @@ function sound(kind){
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait=ms=>new Promise(r=>setTimeout(r,reduced()?Math.min(ms,60):ms))
-let s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
+let camp=null,s,mode='warlord',sel=null,chosen=new Set(),aiming=null,busy=false,throws={},lastShot=null
 
-function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws}))}catch{}}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({s,mode,throws,camp}))}catch{}}
 function load(){
- try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.s&&d.s.winner===null){s=d.s;mode=d.mode;throws=d.throws||{};return true}}catch{}
+ try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.s&&d.s.winner===null){s=d.s;mode=d.mode;throws=d.throws||{};camp=d.camp||null;return true}}catch{}
  return false
 }
 // Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
 const CPU_GOLD=5,LOCAL_GOLD=8
 function newWar(m){
  undo=[];busy=false;hurry=true
+ if(m==='campaign')return startChapter()
+ camp=null
  mode=m;const map=$('#mapsel').value;localStorage.setItem('rival-keeps-map',map);s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD,map);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
+}
+// ---------- The Border Campaign ----------
+const CAMPKEY='rival-keeps-campaign'
+const campProgress=()=>{try{const c=JSON.parse(localStorage.getItem(CAMPKEY));if(c&&c.chapter<CHAPTERS.length)return c}catch{}return {chapter:0,boons:[]}}
+const setProgress=c=>localStorage.setItem(CAMPKEY,JSON.stringify(c))
+const boonList=b=>b.length?b.map(k=>BOONS[k].name).join(', '):'none yet'
+function startChapter(){
+ const c=campProgress(),ch=CHAPTERS[c.chapter]
+ camp={chapter:c.chapter,boons:c.boons}
+ mode=ch.foe;s=chapterGame((Math.random()*2**32)>>>0,c.chapter,c.boons);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ save();render()
+ $('#passtitle').textContent='War '+(c.chapter+1)+' of '+CHAPTERS.length+': '+ch.title
+ $('#passbody').innerHTML=`<p>${ch.intro}</p><p class="muted">Opponent: the ${LEVELS[mode].name} · ${ch.map==='wild'?'Wild lands':'The Old Frontier'}<br>Your boons: ${boonList(c.boons)}</p>`
+ $('#passok').textContent='To war';$('#passok').hidden=false
+ $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command'}
+ $('#pass').showModal()
+}
+function campaignEnd(w){
+ const c=campProgress(),last=c.chapter===CHAPTERS.length-1
+ if(w!==0){
+  $('#passok').textContent='Fight it again'
+  $('#passok').onclick=()=>{$('#pass').close();startChapter()}
+  return '<p>The campaign waits on this war. Fight it again, with the same boons, or start something else from New war.</p>'
+ }
+ if(last){
+  localStorage.removeItem(CAMPKEY)
+  $('#passok').textContent='New war'
+  $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
+  return '<p><b>The Border Campaign is won.</b> Ember is beaten in all five wars. Boons you carried: '+boonList(c.boons)+'.</p>'
+ }
+ $('#passok').hidden=true
+ const pick=boonChoices(c.chapter,c.boons)
+ setTimeout(()=>document.querySelectorAll('[data-boon]').forEach(b=>b.onclick=()=>{
+  setProgress({chapter:c.chapter+1,boons:[...c.boons,b.dataset.boon]})
+  $('#pass').close();$('#passok').hidden=false;$('#passok').textContent='Take command';startChapter()
+ }))
+ return '<p><b>Choose a boon for the rest of the campaign.</b> It stays with you in every war from now on.</p><div class="boons">'+
+  pick.map(k=>`<button data-boon="${k}"><b>${BOONS[k].name}</b><br><small>${BOONS[k].text}</small></button>`).join('')+'</div>'
 }
 const human=()=>mode==='local'||s.player===0
 const side=p=>W.SIDES[p]
@@ -173,7 +214,8 @@ function drawPanel(){
  const p=s.player
  $('#turn').className='card'+(p?' ember':'')
  const who=mode==='local'?side(p):p?'Ember · '+LEVELS[mode].name:'Blue · You'
- $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${s.map==='wild'?'Wild lands':'Old Frontier'}</span></div>
+ const where=camp?'War '+(camp.chapter+1)+' of '+CHAPTERS.length+': '+CHAPTERS[camp.chapter].title:s.map==='wild'?'Wild lands':'Old Frontier'
+ $('#turn').innerHTML=`<div class="row"><h2>${who}</h2><span class="muted">Round ${Math.min(s.round,W.ROUND_LIMIT)} of ${W.ROUND_LIMIT}<br>${where}</span></div>
  <div class="row"><span class="gold">${s.gold[p]}</span><span class="muted">+${W.income(s,p)} a turn</span></div>
  <div class="muted">Towns pay · Blue ${W.income(s,0)} · Ember ${W.income(s,1)}</div>`
  $('#compass').innerHTML=windArrow()+`<div><b>Wind ${s.wind.strength.toFixed(1)}</b><div class="muted">The arrow shows where it blows. It pushes stones along with it, more on high arcs.</div></div>`
@@ -473,6 +515,7 @@ async function cpuTurn(){
 }
 function victory(){
  const w=s.winner
+ $('#passok').hidden=false
  sound(w<0?'dirge':mode==='local'||w===0?'horn':'dirge')
  $('#passtitle').textContent=w<0?'A draw':mode==='local'?side(w)+' wins the war!':w===0?'Victory!':'Defeat'
  const st=s.stats
@@ -482,7 +525,8 @@ function victory(){
   ${row('Towns taken','towns',p=>st.towns[p])}${row('Troops mustered','bought',p=>st.bought[p])}${row('Troops lost','lost',p=>st.lost[p])}
   ${row('Gold per turn at the end','inc',p=>W.income(s,p))}</table><p class="muted">Rounds fought: ${Math.min(s.round,W.ROUND_LIMIT)}</p>`:'')
  $('#passok').textContent='New war'
- $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';$('#modes').showModal()}
+ $('#passok').onclick=()=>{$('#pass').close();$('#passok').textContent='Take command';openModes()}
+ if(camp)$('#passbody').innerHTML+=campaignEnd(w)
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
 }
@@ -493,7 +537,14 @@ const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'
 $('#soundbtn').onclick=()=>{soundOn=!soundOn;localStorage.setItem('rival-keeps-sound',soundOn?'on':'off');soundLabel();sound('clash')}
 soundLabel()
 $('#mapsel').value=localStorage.getItem('rival-keeps-map')||'classic'
-$('#newgame').onclick=()=>$('#modes').showModal()
+function campLabel(){
+ const c=campProgress()
+ $('#campbtn').innerHTML=c.chapter||c.boons.length?'<b>Border campaign</b> · continue with war '+(c.chapter+1)+' of '+CHAPTERS.length:'<b>Border campaign</b> · five wars in a row, each harder, with boons'
+ $('#camprestart').hidden=!c.chapter
+}
+function openModes(){campLabel();$('#modes').showModal()}
+$('#newgame').onclick=openModes
+$('#camprestart').onclick=()=>{if(confirm('Start the campaign over from the first war? Your boons will be lost.')){localStorage.removeItem(CAMPKEY);campLabel()}}
 $('#modes').addEventListener('click',e=>{const m=e.target.closest('button')?.dataset.mode;if(m){$('#modes').close();newWar(m)}})
 $('#howto').onclick=()=>$('#rules').showModal()
 $('#logbtn').onclick=()=>{

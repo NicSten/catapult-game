@@ -80,6 +80,10 @@ dialog h2{margin-top:0}
 #log ol{max-height:55vh;overflow:auto;padding-left:22px;font-size:14px}
 #log li.b{color:var(--blue)}#log li.e{color:var(--ember)}
 #modes button{display:block;width:100%;margin:8px 0;text-align:left}
+[hidden]{display:none!important}
+.mapsel select{min-width:0}
+#modes button.linkish{width:auto;margin:-4px 0 8px;padding:2px 8px;font-size:13px}
+.boons{display:grid;gap:8px;margin-top:8px}.boons button{text-align:left}
 .rules p{margin:.5em 0}.rules table{border-collapse:collapse;font-size:14px}.rules td,.rules th{border:1px solid #b39d6c;padding:3px 7px}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#2a1a0cf0;color:#f6ecd0;padding:8px 14px;border-radius:6px;font-size:15px;max-width:90%;text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.show{opacity:1}
@@ -113,9 +117,12 @@ dialog h2{margin-top:0}
 <div class="dialog-actions"><button id="aimcancel">Cancel</button><button id="loose"><b>Loose!</b></button></div></dialog>
 <dialog id="confirm"><h2 id="ctitle"></h2><p id="cbody"></p><div class="dialog-actions"><button id="cno">Cancel</button><button id="cyes"><b>Attack</b></button></div></dialog>
 <dialog id="battle"><h2 id="btitle"></h2><p id="bsides" class="muted"></p><div id="brounds"></div><p id="bresult"></p><div class="dialog-actions"><button id="bclose"><b>Continue</b></button></div></dialog>
-<dialog id="pass"><h2 id="passtitle"></h2><p id="passbody"></p><div class="dialog-actions"><button id="passok"><b>Take command</b></button></div></dialog>
+<dialog id="pass"><h2 id="passtitle"></h2><div id="passbody"></div><div class="dialog-actions"><button id="passok"><b>Take command</b></button></div></dialog>
 <dialog id="log"><h2>War log</h2><ol></ol><div class="dialog-actions"><button onclick="this.closest('dialog').close()">Close</button></div></dialog>
 <dialog id="modes"><h2>Start a new war</h2><p class="muted">This ends the war in progress.</p>
+<button data-mode="campaign" id="campbtn"><b>Border campaign</b></button>
+<button id="camprestart" class="linkish" hidden>Start the campaign over</button>
+<p class="muted">Or a single war:</p>
 <label class="mapsel">Map <select id="mapsel"><option value="classic">The Old Frontier · the same every war</option><option value="wild">Wild lands · new forests, hills and lakes every war</option></select></label>
 <button data-mode="squire">Against the Squire · gentle, wild aim</button>
 <button data-mode="captain">Against the Captain · steady, a fair fight</button>
@@ -130,6 +137,7 @@ dialog h2{margin-top:0}
 <table><tr><th></th><th>Cost</th><th>Move</th><th>Attack</th><th>Defend</th></tr>
 <tr><td>Footmen</td><td>3</td><td>1</td><td>1</td><td>2</td></tr><tr><td>Knights</td><td>5</td><td>2</td><td>3</td><td>2</td></tr><tr><td>Catapult</td><td>5</td><td>1</td><td>–</td><td>1</td></tr></table>
 <p><b>Catapults</b> can't attack in battle. Instead, a catapult that hasn't moved can fire once at a hex 2 to 5 away (6 from hills). You set the angle and power yourself. The wind changes every turn and pushes the stone along or against your throw, more on high arcs. A stone on a walled hex knocks down one wall. Otherwise it crushes one unit there, yours included, so be careful aiming near your own troops. A fire pot costs 3 gold: it leaves walls standing, but each unit where it lands has a 1 in 4 chance to burn, and a forest there burns to open fields.</p>
+<p><b>Border campaign:</b> five wars against Ember in a row, each harder than the last. After each victory you choose a boon, like an extra knight or a war chest, that stays with you for the rest of the campaign. Lose a war and you fight it again.</p>
 <p><b>Keyboard:</b> Tab to the map, move between hexes with the arrow keys, and press Enter or Space to select or give an order.</p>
 <p><b>Undo:</b> marches, purchases and walls can be taken back with Undo (or the u key) until you roll a battle or fire a catapult.</p>
 <p><b>Maps:</b> the Old Frontier is the same every war. Wild lands scatters forests, hills, mountains and lakes anew each war, always the same for both sides.</p>

@@ -145,9 +145,11 @@ export function nextAction(s,level='warlord'){
    }
    const reach=W.reachable(s,q,r,ids)
    for(const [tk,info] of Object.entries(reach)){
+    const isCap=W.hexAt(s,...W.parse(tk)).town?.capital===1-p
+    // An empty enemy keep in reach wins the war on the spot.
+    if(isCap&&!info.attack)return {kind:'move',from:[q,r],ids,to:W.parse(tk)}
     if(!info.attack)continue
     const t=W.parse(tk),o=W.odds(s,t[0],t[1],ids,250)
-    const isCap=W.hexAt(s,...t).town?.capital===1-p
     const bar=isCap?L.nerve-.15:L.nerve
     if(o.win<bar)continue
     const v=battleValue(s,t,p)*o.win-ids.reduce((n,i)=>n+W.UNITS[s.units.find(u=>u.id===i).type].cost,0)*(1-o.win)
