@@ -30,8 +30,10 @@ function load(){
  try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.s&&d.s.winner===null){s=d.s;mode=d.mode;throws=d.throws||{};return true}}catch{}
  return false
 }
+// Ember moves second, so it starts with some gold. Against the computer it gets less, because the generals' skill sets the difficulty.
+const CPU_GOLD=5,LOCAL_GOLD=8
 function newWar(m){
- mode=m;s=W.newGame((Math.random()*2**32)>>>0);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
+ mode=m;s=W.newGame((Math.random()*2**32)>>>0,m==='local'?LOCAL_GOLD:CPU_GOLD);sel=null;chosen.clear();aiming=null;throws={};lastShot=null
  save();render()
  toast(mode==='local'?'Blue marches first. Pass the device when you end your turn.':'You command Blue. The '+LEVELS[mode].name+' commands Ember.')
 }
@@ -481,4 +483,4 @@ if(load()){
  render()
  if(!human())cpuTurn()
  else toast('Welcome back. Your war is where you left it.')
-}else newWar('warlord')
+}else newWar('captain')

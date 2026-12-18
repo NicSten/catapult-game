@@ -45,7 +45,7 @@ const TOWNS=[
 ]
 export const CAPITALS=[[-5,5],[5,-5]]
 
-export function newGame(seed=Date.now()){
+export function newGame(seed=Date.now(),emberGold=13){
  const hexes={}
  for(let q=-RADIUS;q<=RADIUS;q++)for(let r=-RADIUS;r<=RADIUS;r++){
   if(inBoard(q,r))hexes[key(q,r)]={q,r,terrain:'plain',town:null,owner:null,walls:0}
@@ -58,7 +58,7 @@ export function newGame(seed=Date.now()){
  CAPITALS.forEach(([q,r],side)=>{
   Object.assign(hexes[key(q,r)],{terrain:'plain',town:{name:SIDES[side]+' Keep',value:6,capital:side},owner:side,walls:3})
  })
- const s={round:1,player:0,gold:[0,13],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats()}
+ const s={round:1,player:0,gold:[0,emberGold],hexes,units:[],nextId:1,winner:null,log:[],seed:seed>>>0||1,wind:null,shots:0,stats:newStats()}
  for(const side of [0,1]){
   const m=side?-1:1
   const place=(type,q,r)=>addUnit(s,type,side,q*m,r*m,false)

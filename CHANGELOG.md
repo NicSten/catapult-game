@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18: difficulty tuning
+
+- I measured difficulty with a stand-in player that plays like the Captain but aims a little worse, the way a person does at first. With Ember's old 13 starting gold it lost about 9 wars in 10 even to the Captain, because that gold was tuned for two Warlords.
+- Against the computer, Ember now starts with 5 gold. The stand-in then wins about 8 in 10 against the Squire, about 1 in 3 against the Captain and about 1 in 7 against the Warlord.
+- In 2-player games Ember starts with 8 gold, between what evens out Captain-level play (about 3) and Warlord-level play (13).
+- A brand new player's first war is now against the Captain instead of the Warlord. The Warlord is one tap away under New war.
+
 ## 2026-12-18: tips for a first war and a war summary
 
 - First-war tips: a short tip card in the side panel walks a new player through selecting the keep, marching, firing a catapult, mustering troops, how to win, and walling forward towns. Each tip goes away once you've done the thing or press Got it, and No more tips turns them off for good.
