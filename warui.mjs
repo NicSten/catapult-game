@@ -145,12 +145,12 @@ $('#coachok').onclick=()=>{if(tipNow)tipsSeen[tipNow.id]=1;coach()}
 $('#coachoff').onclick=()=>{tipsSeen.off=1;coach()}
 
 // ---------- What's new, once, for players who have been here before ----------
-const NEWS_VERSION='2026-12-18d',NEWSKEY='rival-keeps-seen'
+const NEWS_VERSION='2026-12-18e',NEWSKEY='rival-keeps-seen'
 const NEWS=[
  'The Ember March: a second, harder campaign that opens once you win the Border campaign.',
  'A firing range under New war, to practise your aim without touching your war.',
  'Weather: some rounds bring calm, gale, fog, mud or a harvest.',
- "Today's war: one shared map a day, with your best result and a streak.",
+ "Today's war: one shared map a day, with your best result, a streak, and a result to share.",
  'Hint shows what the Warlord would do next, and the Orders card can show where Ember can strike.',
  'The Overlord, a general for experts, and tempers that change how each general fights.',
  'A recap of Ember\'s turn, a gold chart at the end, Rematch, and a fast setting for Ember\'s turns.'
@@ -802,7 +802,7 @@ function victory(){
  if(camp)$('#passbody').innerHTML+=campaignEnd(w)
  if(s.daily&&mode!=='local'){
   const r=record(),d=r.day?.date===s.daily?r.day:null
-  $('#passbody').insertAdjacentHTML('afterbegin','<p class="sharednote">'+(w===0?"Today's war won in "+rounds(Math.min(s.round,W.ROUND_LIMIT))+'. '+(s.dayBest?'That is your best today.':'Your best today is '+rounds(d?.best)+'.')+(r.streak?.count>1?' You have won '+r.streak.count+' days in a row.':''):"Today's war isn't won yet. The map stays the same until midnight, so you can try again.")+'</p>')
+  $('#passbody').insertAdjacentHTML('afterbegin','<p class="sharednote">'+(w===0?"Today's war won in "+rounds(Math.min(s.round,W.ROUND_LIMIT))+'. '+(s.dayBest?'That is your best today.':'Your best today is '+rounds(d?.best)+'.')+(r.streak?.count>1?' You have won '+r.streak.count+' days in a row.':'')+' <button class="linkish" id="sharedaily">Share your result</button>':"Today's war isn't won yet. The map stays the same until midnight, so you can try again.")+'</p>')
  }
  $('#pass').showModal()
  localStorage.removeItem(SAVE)
@@ -825,6 +825,16 @@ $('#turn').addEventListener('click',async e=>{
 })
 
 $('#pass').addEventListener('close',()=>$('#passalt').hidden=true)
+// After winning Today's war: a short line to paste to friends, with the day, rounds and a few numbers.
+$('#passbody').addEventListener('click',async e=>{
+ if(e.target.id!=='sharedaily')return
+ const st=s.stats,day=new Date(s.daily+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})
+ const text="Rival Keeps, Today's war for "+day+': won in '+rounds(Math.min(s.round,W.ROUND_LIMIT))+(st?(st.shots[0]?', '+st.hits[0]+' of '+st.shots[0]+' catapult hits':'')+', '+st.lost[0]+(st.lost[0]===1?' troop lost':' troops lost'):'')+(s.hints?', '+s.hints+(s.hints===1?' hint':' hints'):'')+'. '+location.origin+location.pathname
+ try{
+  if(navigator.share&&matchMedia('(pointer: coarse)').matches)await navigator.share({text})
+  else{await navigator.clipboard.writeText(text);e.target.textContent='Copied'}
+ }catch(err){if(err?.name!=='AbortError')e.target.insertAdjacentHTML('afterend','<br><small>'+text.replace(/</g,'&lt;')+'</small>')}
+})
 // ---------- Menus ----------
 $('#board').addEventListener('pointerdown',()=>{if(busy)hurry=true})
 const soundLabel=()=>$('#soundbtn').textContent=soundOn?'Sound on':'Sound off'

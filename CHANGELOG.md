@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-18: share Today's war
+- After you win Today's war, Share your result copies a short line with the day, how many rounds it took, your catapult hits and troops lost, and a link to the game. On a phone it opens the share sheet.
+
 ## 2026-12-18: How to play, in order
 - The rules now run in the order you need them: the core rules first (with mustering moved up beside moving), then a Ways to play section, then Help while you play.
 
